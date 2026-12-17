@@ -1,18 +1,38 @@
-<section class="card">
-    <h1>Engagement report</h1>
-    <p>Last 30 days</p>
-    <ul>
-        <li>New members · <?= e($totals['members']) ?></li>
-        <li>New posts · <?= e($totals['posts']) ?></li>
-        <li>Messages sent · <?= e($totals['messages']) ?></li>
-    </ul>
-    <h2>Popular posts</h2>
-    <p class="hint">Public and member-visible posts created in the last 30 days, ranked by likes, comments and shares.</p>
-    <?php if (!$popular): ?><p>No eligible posts.</p><?php endif ?>
-    <ol>
-        <?php foreach ($popular as $item): ?>
-            <li><strong><?= e($item['title']) ?></strong> · <?= e($item['likes']) ?> likes · <?= e($item['comments']) ?> comments · <?= e($item['shares']) ?> shares</li>
+<div class="admin-dashboard">
+    <header class="admin-hero">
+        <div>
+            <p class="admin-eyebrow">Last 30 days</p>
+            <h1>Engagement report</h1>
+            <p>New members, new posts, and messages sent.</p>
+        </div>
+
+        <a class="quiet" href="<?= e(url('admin')) ?>">Back to administration</a>
+    </header>
+
+    <dl class="admin-metrics report-metrics" aria-label="30-day activity">
+        <?php foreach (['members'=>'New members', 'posts'=>'New posts', 'messages'=>'Messages sent'] as $key => $label): ?>
+            <div>
+                <dt><?= e($label) ?></dt>
+                <dd><?= e(number_format((int)$totals[$key])) ?></dd>
+            </div>
         <?php endforeach ?>
-    </ol>
-    <a href="<?= e(url('admin')) ?>">Back to administration</a>
-</section>
+    </dl>
+
+    <section class="admin-card">
+        <h2>Popular posts</h2>
+        <p class="hint">The top 10 eligible posts by likes, comments, and share actions.</p>
+
+        <?php if (!$popular): ?>
+            <p class="hint">No eligible posts.</p>
+        <?php else: ?>
+            <ol class="admin-ranking">
+                <?php foreach ($popular as $item): ?>
+                    <li>
+                        <strong><?= e($item['title']) ?></strong>
+                        <span><?= e($item['likes']) ?> likes · <?= e($item['comments']) ?> comments · <?= e($item['shares']) ?> shares</span>
+                    </li>
+                <?php endforeach ?>
+            </ol>
+        <?php endif ?>
+    </section>
+</div>

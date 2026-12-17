@@ -6,7 +6,15 @@
     <meta name="theme-color" content="#101513">
     <title><?= e($title) ?> · Vexa</title>
     <link rel="stylesheet" href="assets/style.css?v=2">
-    <script defer src="assets/site.js"></script>
+    <?php if (in_array($view, ['admin', 'report'], true)): ?>
+    <link rel="stylesheet" href="assets/admin.css?v=1">
+<?php endif ?>
+
+<script defer src="assets/site.js"></script>
+
+<?php if ($view === 'admin'): ?>
+    <script defer src="assets/admin.js?v=1"></script>
+<?php endif ?>
 </head>
 <body class="view-<?= e($view) ?>">
 <header class="top">
