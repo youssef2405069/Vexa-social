@@ -127,17 +127,7 @@ final class VexaController
         $this->submitInteraction($page, $viewer);
     }
 
-    private function showProfile(): void
-    {
-        $target = isset($_GET['id']) ? Input::id($_GET['id']) : $this->member(true);
-        $person = $this->social->profile($target, $this->viewer);
-        $pageNumber = $this->pageNumber();
-        $rows = $this->posts->feed($this->viewer, author: $target, offset: ($pageNumber - 1) * Posts::PAGE_SIZE);
-        $this->render('profile', $person['display'], compact('person')
-            + $this->postPage($rows, $pageNumber, 'profile', ['id'=>$target]));
-    }
-            
-        private function showFeed(): void
+    private function showFeed(): void
     {
         $sections = array_column($this->posts->communities(), null, 'id');
         $section = isset($_GET['section']) ? Input::id($_GET['section']) : 0;
@@ -148,7 +138,60 @@ final class VexaController
         $this->render('feed', $sections[$section]['name'] ?? 'Your feed', compact('sections','section')
             + $this->postPage($rows, $pageNumber, 'feed', $section ? ['section'=>$section] : []));
     }
-    
+
+    private function showProfile(): void
+    {
+        $target = isset($_GET['id']) ? Input::id($_GET['id']) : $this->member(true);
+        $person = $this->social->profile($target, $this->viewer);
+        $pageNumber = $this->pageNumber();
+        $rows = $this->posts->feed($this->viewer, author: $target, offset: ($pageNumber - 1) * Posts::PAGE_SIZE);
+        $this->render('profile', $person['display'], compact('person')
+            + $this->postPage($rows, $pageNumber, 'profile', ['id'=>$target]));
+    }
+
+    private function showNotifications(string $page): void
+    {
+        $viewer = $this->member($page === 'notifications');
+        $pageNumber = $page === 'alerts' ? 1 : $this->pageNumber();
+        $rows = $this->social->notices($viewer, ($pageNumber - 1) * Social::NOTICE_SIZE);
+        $notices = array_slice($rows, 0, Social::NOTICE_SIZE);
+        $hasMore = count($rows) > Social::NOTICE_SIZE;
+        $pageName = 'notifications';
+        $scope = [];
+        if ($page === 'alerts') {
+            header('Content-Type: application/json');
+            $result = ['unread' => $this->social->unreadCount($viewer)];
+            if (isset($_GET['list'])) {
+                ob_start();
+                require __DIR__ . '/../views/notice-list.php';
+                require __DIR__ . '/../views/pager.php';
+                $result['list'] = ob_get_clean();
+            }
+            echo json_encode($result, JSON_INVALID_UTF8_SUBSTITUTE);
+            return;
+        }
+        $this->render('notifications','Notifications',compact('notices','pageNumber','hasMore','pageName','scope'));
+    }
+
+    private function authenticate(string $page): void
+    {
+        try {
+            if ($page === 'signup') {
+                $this->accounts->register($_POST);
+                $this->flash('Account created. Sign in to continue.');
+                redirect('login');
+            }
+            $id = $this->accounts->signIn($_POST);
+            session_regenerate_id(true);
+            $_SESSION = ['user' => $id, 'csrf' => bin2hex(random_bytes(32))];
+            redirect($this->accounts->current($id)['role'] === 'admin' ? 'admin' : 'feed');
+        } catch (DomainException $error) {
+            http_response_code(422);
+            $this->accountForm($page, $error->getMessage());
+            exit;
+        }
+    }
+
     private function submitInteraction(string $page, int $viewer): void
     {
         $postAction = in_array($page,self::POST_ACTIONS,true);

@@ -1,6 +1,6 @@
 const badge = document.querySelector('#alert-count');
-const notices = document.querySelector('#notice-list');
-let lastList;
+const notices = document.querySelector('#notice-list[data-live]');
+let lastList = notices?.innerHTML;
 async function refreshAlerts() {
     if (document.hidden) return;
     try {
