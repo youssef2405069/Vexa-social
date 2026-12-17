@@ -1,9 +1,18 @@
 <?php
 $totals = [
     'Registered members' => count($members),
-    'Suspended members' => count(array_filter($members, fn($row) => (bool)$row['suspended'])),
-    'Hidden posts' => count(array_filter($posts, fn($row) => (bool)$row['hidden'])),
-    'Hidden comments' => count(array_filter($comments, fn($row) => (bool)$row['hidden'])),
+    'Suspended members' => count(array_filter(
+        $members,
+        static fn(array $member): bool => (bool)$member['suspended']
+    )),
+    'Hidden posts' => count(array_filter(
+        $posts,
+        static fn(array $post): bool => (bool)$post['hidden']
+    )),
+    'Hidden comments' => count(array_filter(
+        $comments,
+        static fn(array $comment): bool => (bool)$comment['hidden']
+    )),
 ];
 
 $panels = [
@@ -18,7 +27,7 @@ $panels = [
         <div>
             <p class="admin-eyebrow">Vexa Admin</p>
             <h1>Administration</h1>
-            <p>Manage members, review content, and control site features.</p>
+            <p>Manage members, moderate content, and control site features.</p>
         </div>
 
         <div class="admin-actions">
@@ -27,16 +36,16 @@ $panels = [
         </div>
     </header>
 
-    <dl class="admin-metrics" aria-label="Current platform totals">
-        <?php foreach ($totals as $label => $number): ?>
+    <dl class="admin-metrics" aria-label="Platform totals">
+        <?php foreach ($totals as $label => $count): ?>
             <div>
                 <dt><?= e($label) ?></dt>
-                <dd><?= e(number_format($number)) ?></dd>
+                <dd><?= e(number_format($count)) ?></dd>
             </div>
-        <?php endforeach ?>
+        <?php endforeach; ?>
     </dl>
 
-    <nav class="admin-actions admin-shortcuts" aria-label="Admin sections">
+    <nav class="admin-actions admin-shortcuts" aria-label="Administration sections">
         <a href="#members" data-admin-jump>Member list</a>
         <a href="#posts" data-admin-jump>Post queue</a>
         <a href="#comments" data-admin-jump>Comment queue</a>
@@ -49,85 +58,94 @@ $panels = [
                 <?php
                 $isMember = $key === 'members';
                 $isPost = $key === 'posts';
-                $type = $isPost ? 'post' : 'comment';
+                $contentType = $isPost ? 'post' : 'comment';
+                $normalLabel = $isMember ? 'Active' : 'Visible';
+                $restrictedLabel = $isMember ? 'Suspended' : 'Hidden';
                 ?>
 
                 <details class="admin-card" id="<?= e($key) ?>"<?= $isMember ? ' open' : '' ?>>
                     <summary><?= e($panel['title']) ?></summary>
 
                     <div class="admin-filter" data-admin-controls hidden>
-                        <label>Search
-                            <input type="search" data-admin-search
-                                   placeholder="<?= $isMember ? 'Search members' : 'Search content or author' ?>">
+                        <label>
+                            Search
+                            <input
+                                type="search"
+                                data-admin-search
+                                placeholder="<?= $isMember ? 'Username or display name' : 'Content or author' ?>"
+                            >
                         </label>
 
-                        <label>Status
+                        <label>
+                            Status
                             <select data-admin-status>
                                 <option value="">All statuses</option>
-                                <option value="normal"><?= $isMember ? 'Active' : 'Visible' ?></option>
-                                <option value="restricted"><?= $isMember ? 'Suspended' : 'Hidden' ?></option>
+                                <option value="normal"><?= e($normalLabel) ?></option>
+                                <option value="restricted"><?= e($restrictedLabel) ?></option>
                             </select>
                         </label>
                     </div>
 
-                    <p class="hint" data-admin-result role="status">
+                    <p class="admin-result" data-admin-result role="status">
                         <?= $panel['items'] ? '' : 'Nothing to review here yet.' ?>
                     </p>
 
                     <?php foreach ($panel['items'] as $item): ?>
                         <?php
                         $restricted = (bool)($isMember ? $item['suspended'] : $item['hidden']);
-                        $label = $isMember
-                            ? ($restricted ? 'Suspended' : 'Active')
-                            : ($restricted ? 'Hidden' : 'Visible');
-
                         $title = $isMember
                             ? '@' . $item['username']
                             : ($item['title'] ?? $item['content']);
+                        $subtitle = $isMember
+                            ? $item['display']
+                            : 'By @' . $item['username'];
+                        $id = (int)$item['id'];
                         ?>
 
-                        <article class="comment admin-row"
-                                 data-admin-row="<?= $restricted ? 'restricted' : 'normal' ?>">
+                        <article
+                            class="comment admin-row"
+                            data-admin-row="<?= $restricted ? 'restricted' : 'normal' ?>"
+                        >
                             <div class="admin-row-text" data-admin-text>
                                 <strong><?= e($title) ?></strong>
-                                <?php if ($isMember): ?>
-                                    <p><?= e($item['display']) ?></p>
-                                <?php else: ?>
-                                    <p>By @<?= e($item['username']) ?></p>
-                                <?php endif ?>
+                                <p><?= e($subtitle) ?></p>
                             </div>
 
-                            <span class="admin-status<?= $restricted ? ' restricted' : '' ?>">
-                                <?= e($label) ?>
+                            <span class="admin-status<?= $restricted ? ' admin-status-restricted' : '' ?>">
+                                <?= e($restricted ? $restrictedLabel : $normalLabel) ?>
                             </span>
 
                             <div class="admin-actions">
                                 <?php if ($isMember): ?>
-                                    <?php actionButton(
+                                    <?php
+                                    actionButton(
                                         $restricted ? 'reactivate' : 'suspend',
                                         $restricted ? 'Reactivate' : 'Suspend',
-                                        (int)$item['id']
-                                    ); ?>
-                                    <?php actionButton('delete-member', 'Delete account', (int)$item['id'], true); ?>
+                                        $id
+                                    );
+                                    actionButton('delete-member', 'Delete account', $id, true);
+                                    ?>
                                 <?php else: ?>
                                     <?php if ($isPost): ?>
-                                        <a class="quiet"
-                                           href="<?= e(url('post', ['id'=>$item['id'], 'review'=>1])) ?>">
-                                            Review
-                                        </a>
-                                    <?php endif ?>
+                                        <a class="quiet" href="<?= e(url('post', [
+                                            'id' => $id,
+                                            'review' => 1,
+                                        ])) ?>">Review</a>
+                                    <?php endif; ?>
 
-                                    <?php actionButton(
-                                        ($restricted ? 'restore-' : 'hide-') . $type,
+                                    <?php
+                                    actionButton(
+                                        ($restricted ? 'restore-' : 'hide-') . $contentType,
                                         $restricted ? 'Restore' : 'Hide',
-                                        (int)$item['id']
-                                    ); ?>
-                                <?php endif ?>
+                                        $id
+                                    );
+                                    ?>
+                                <?php endif; ?>
                             </div>
                         </article>
-                    <?php endforeach ?>
+                    <?php endforeach; ?>
                 </details>
-            <?php endforeach ?>
+            <?php endforeach; ?>
         </div>
 
         <section class="admin-card" id="features">
@@ -138,12 +156,20 @@ $panels = [
                 <?php formToken(); ?>
 
                 <label class="check">
-                    <input type="checkbox" name="comments" <?= $settings['comments'] ? 'checked' : '' ?>>
+                    <input
+                        type="checkbox"
+                        name="comments"
+                        <?= $settings['comments'] ? 'checked' : '' ?>
+                    >
                     Allow new comments
                 </label>
 
                 <label class="check">
-                    <input type="checkbox" name="messaging" <?= $settings['messaging'] ? 'checked' : '' ?>>
+                    <input
+                        type="checkbox"
+                        name="messaging"
+                        <?= $settings['messaging'] ? 'checked' : '' ?>
+                    >
                     Enable messaging
                 </label>
 

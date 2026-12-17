@@ -1,49 +1,87 @@
-<?php require __DIR__ . '/navigation-icon.php' ?>
+<?php require __DIR__ . '/navigation-icon.php'; ?>
 <!doctype html>
 <html lang="en">
 <head>
-    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#101513">
     <title><?= e($title) ?> · Vexa</title>
+
     <link rel="stylesheet" href="assets/style.css?v=2">
+
     <?php if (in_array($view, ['admin', 'report'], true)): ?>
-    <link rel="stylesheet" href="assets/admin.css?v=1">
-<?php endif ?>
+        <link rel="stylesheet" href="assets/admin.css?v=2">
+    <?php endif; ?>
 
-<script defer src="assets/site.js"></script>
+    <script defer src="assets/site.js"></script>
 
-<?php if ($view === 'admin'): ?>
-    <script defer src="assets/admin.js?v=1"></script>
-<?php endif ?>
+    <?php if ($view === 'admin'): ?>
+        <script defer src="assets/admin.js?v=2"></script>
+    <?php endif; ?>
 </head>
 <body class="view-<?= e($view) ?>">
 <header class="top">
     <div class="bar">
-        <a class="brand" aria-label="Vexa." href="<?= e(url()) ?>"><span class="brand-mark" aria-hidden="true"></span>Vexa<span class="brand-dot">.</span></a>
+        <a class="brand" aria-label="Vexa." href="<?= e(url()) ?>">
+            <span class="brand-mark" aria-hidden="true"></span>
+            Vexa<span class="brand-dot">.</span>
+        </a>
+
         <nav class="main-nav" aria-label="Main">
             <?php
-            $links = ['feed'=>'Feed'];
-            if ($account) $links += ['people'=>'People','messages'=>'Messages','notifications'=>'Notifications','profile'=>'My profile'];
-            if (($account['role'] ?? null) === 'admin') $links['admin'] = 'Admin';
-            foreach ($links as $destination => $label):
+            $links = ['feed' => 'Feed'];
+
+            if ($account) {
+                $links += [
+                    'people' => 'People',
+                    'messages' => 'Messages',
+                    'notifications' => 'Notifications',
+                    'profile' => 'My profile',
+                ];
+            }
+
+            if (($account['role'] ?? null) === 'admin') {
+                $links['admin'] = 'Admin';
+            }
             ?>
-                <a href="<?= e(url($destination)) ?>" <?= $view === $destination ? 'aria-current="page"' : '' ?>>
-                    <?= navIcon($destination) ?><?= e($label) ?><?php if ($destination === 'notifications'): ?> <span id="alert-count"></span><?php endif ?>
+
+            <?php foreach ($links as $destination => $label): ?>
+                <a
+                    href="<?= e(url($destination)) ?>"
+                    <?= $view === $destination ? 'aria-current="page"' : '' ?>
+                >
+                    <?= navIcon($destination) ?>
+                    <?= e($label) ?>
+
+                    <?php if ($destination === 'notifications'): ?>
+                        <span id="alert-count"></span>
+                    <?php endif; ?>
                 </a>
-            <?php endforeach ?>
+            <?php endforeach; ?>
+
             <?php if ($account): ?>
-                <form class="nav-account" method="post" action="<?= e(url('logout')) ?>"><?php formToken() ?><button class="quiet">Sign out</button></form>
+                <form class="nav-account" method="post" action="<?= e(url('logout')) ?>">
+                    <?php formToken(); ?>
+                    <button class="quiet" type="submit">Sign out</button>
+                </form>
             <?php else: ?>
                 <a class="nav-account" href="<?= e(url('login')) ?>">Sign in</a>
                 <a class="button" href="<?= e(url('signup')) ?>">Join Vexa</a>
-            <?php endif ?>
+            <?php endif; ?>
         </nav>
     </div>
 </header>
+
 <main class="shell">
-    <?php if (!empty($flash)): ?><p class="notice" role="status"><?= e($flash) ?></p><?php endif ?>
-    <?php if (!empty($error)): ?><p class="notice error" role="alert"><?= e($error) ?></p><?php endif ?>
-    <?php require __DIR__ . '/' . $view . '.php' ?>
+    <?php if (!empty($flash)): ?>
+        <p class="notice" role="status"><?= e($flash) ?></p>
+    <?php endif; ?>
+
+    <?php if (!empty($error)): ?>
+        <p class="notice error" role="alert"><?= e($error) ?></p>
+    <?php endif; ?>
+
+    <?php require __DIR__ . '/' . $view . '.php'; ?>
 </main>
 </body>
 </html>

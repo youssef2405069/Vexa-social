@@ -1,6 +1,3 @@
-result.textContent = visible
-    ? `Showing ${visible} of ${rows.length}`
-    : 'No records match these filters.';
 document.querySelectorAll('.admin-panels details').forEach((panel) => {
     const controls = panel.querySelector('[data-admin-controls]');
     const search = panel.querySelector('[data-admin-search]');
@@ -15,17 +12,24 @@ document.querySelectorAll('.admin-panels details').forEach((panel) => {
         let visible = 0;
 
         for (const row of rows) {
-            const text = row.querySelector('[data-admin-text]').textContent.toLowerCase();
+            const rowText = row.querySelector('[data-admin-text]').textContent;
+            const matchesQuery = rowText.toLowerCase().includes(query);
             const matchesStatus = !status.value || row.dataset.adminRow === status.value;
 
-            row.hidden = !(text.includes(query) && matchesStatus);
+            row.hidden = !(matchesQuery && matchesStatus);
 
-            if (!row.hidden) visible++;
+            if (!row.hidden) {
+                visible++;
+            }
         }
 
-        result.textContent = visible
-            ? \`Showing \${visible} of \${rows.length}\`
-            : 'No records match these filters.';
+        if (rows.length === 0) {
+            result.textContent = 'Nothing to review here yet.';
+        } else if (visible === 0) {
+            result.textContent = 'No records match these filters.';
+        } else {
+            result.textContent = 'Showing ' + visible + ' of ' + rows.length;
+        }
     }
 
     search.addEventListener('input', filterRows);
@@ -36,6 +40,9 @@ document.querySelectorAll('.admin-panels details').forEach((panel) => {
 document.querySelectorAll('[data-admin-jump]').forEach((link) => {
     link.addEventListener('click', () => {
         const panel = document.getElementById(link.hash.slice(1));
-        if (panel instanceof HTMLDetailsElement) panel.open = true;
+
+        if (panel instanceof HTMLDetailsElement) {
+            panel.open = true;
+        }
     });
 });
