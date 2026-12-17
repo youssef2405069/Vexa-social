@@ -9,12 +9,12 @@
     <?php if ($target): ?>
         <h2>Conversation with @<?= e($peers[$target]['username'] ?? 'member') ?></h2>
         <?php foreach ($thread as $message): ?>
-            <p class="comment bubble <?= (int)$message['sender_id'] === $viewer ? 'mine' : '' ?>"><strong><?= (int)$message['sender_id'] === $viewer ? 'You' : 'Them' ?></strong> <?= e($message['content']) ?></p>
+            <p class="comment bubble <?= (int)$message['sender_id'] === $viewer ? 'mine' : '' ?>"><strong><?= (int)$message['sender_id'] === $viewer ? 'You' : 'Them' ?></strong> <?= e($message['content']) ?> <small class="meta"><?= e($message['created_at']) ?></small></p>
         <?php endforeach ?>
         <form class="fields" method="post" action="<?= e(url('message')) ?>">
             <?php formToken() ?>
             <input type="hidden" name="id" value="<?= e($target) ?>">
-            <label>Message <input name="content" required maxlength="600" value="<?= e($draft) ?>"></label>
+            <label>Message <input name="content" required maxlength="<?= Input::MESSAGE_LIMIT ?>" value="<?= e($draft) ?>"></label>
             <button class="button">Send</button>
         </form>
         <?php require __DIR__ . '/pager.php' ?>
