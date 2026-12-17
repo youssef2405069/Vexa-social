@@ -43,18 +43,11 @@ final class VexaController
     {
         switch ($page) {
             case 'feed':
-                $sections = array_column($this->posts->communities(), null, 'id');
-                $section = isset($_GET['section']) ? Input::id($_GET['section']) : 0;
-                if ($section && !isset($sections[$section])) throw new HttpError('Community unavailable.', 404);
-                $pageNumber = $this->pageNumber();
-                $rows = $this->posts->feed($this->viewer, (int)($this->account['favorite_section'] ?? 0), $section,
-                    offset: ($pageNumber - 1) * Posts::PAGE_SIZE);
-                $this->render('feed', $sections[$section]['name'] ?? 'Your feed', compact('sections','section')
-                    + $this->postPage($rows, $pageNumber, 'feed', $section ? ['section'=>$section] : []));
+                $this->showFeed();
                 return;
             case 'signup':
             case 'login':
-                if ($this->viewer) redirect();
+                if ($this->viewer) redirect($this->account['role'] === 'admin' ? 'admin' : 'feed');
                 $this->accountForm($page);
                 return;
             case 'create':
@@ -75,12 +68,7 @@ final class VexaController
                 $this->render('people', 'Find people', ['people' => $this->social->people($this->viewer)]);
                 return;
             case 'profile':
-                $target = isset($_GET['id']) ? Input::id($_GET['id']) : $this->member(true);
-                $person = $this->social->profile($target, $this->viewer);
-                $pageNumber = $this->pageNumber();
-                $rows = $this->posts->feed($this->viewer, author: $target, offset: ($pageNumber - 1) * Posts::PAGE_SIZE);
-                $this->render('profile', $person['display'], compact('person')
-                    + $this->postPage($rows, $pageNumber, 'profile', ['id'=>$target]));
+                $this->showProfile();
                 return;
             case 'profile-settings':
                 $this->member(true);
@@ -91,20 +79,7 @@ final class VexaController
                 return;
             case 'notifications':
             case 'alerts':
-                $viewer = $this->member($page === 'notifications');
-                $notices = $this->social->notices($viewer);
-                if ($page === 'alerts') {
-                    header('Content-Type: application/json');
-                    $result = ['unread' => array_sum(array_column($notices,'unread'))];
-                    if (isset($_GET['list'])) {
-                        ob_start();
-                        require __DIR__ . '/../views/notice-list.php';
-                        $result['list'] = ob_get_clean();
-                    }
-                    echo json_encode($result, JSON_INVALID_UTF8_SUBSTITUTE);
-                    return;
-                }
-                $this->render('notifications','Notifications',compact('notices'));
+                $this->showNotifications($page);
                 return;
             case 'admin':
                 $this->administrator();
@@ -124,21 +99,8 @@ final class VexaController
     private function submit(string $page): void
     {
         if ($page === 'signup' || $page === 'login') {
-            try {
-                if ($page === 'signup') {
-                    $this->accounts->register($_POST);
-                    $this->flash('Account created. Sign in to continue.');
-                    redirect('login');
-                }
-                $id = $this->accounts->signIn($_POST);
-                session_regenerate_id(true);
-                $_SESSION = ['user' => $id, 'csrf' => bin2hex(random_bytes(32))];
-                redirect($this->accounts->current($id)['role'] === 'admin' ? 'admin' : 'feed');
-            } catch (DomainException $error) {
-                http_response_code(422);
-                $this->accountForm($page, $error->getMessage());
-                exit;
-            }
+            $this->authenticate($page);
+            return;
         }
         if ($page === 'logout') {
             $_SESSION = [];
@@ -162,6 +124,21 @@ final class VexaController
             redirect();
         }
 
+        $this->submitInteraction($page, $viewer);
+    }
+
+    private function showProfile(): void
+    {
+        $target = isset($_GET['id']) ? Input::id($_GET['id']) : $this->member(true);
+        $person = $this->social->profile($target, $this->viewer);
+        $pageNumber = $this->pageNumber();
+        $rows = $this->posts->feed($this->viewer, author: $target, offset: ($pageNumber - 1) * Posts::PAGE_SIZE);
+        $this->render('profile', $person['display'], compact('person')
+            + $this->postPage($rows, $pageNumber, 'profile', ['id'=>$target]));
+    }
+
+    private function submitInteraction(string $page, int $viewer): void
+    {
         $postAction = in_array($page,self::POST_ACTIONS,true);
         $requiresTarget = $postAction || in_array($page,['follow','unfollow','message'],true);
         if (!$requiresTarget && !in_array($page,['profile-settings','read'],true)) {

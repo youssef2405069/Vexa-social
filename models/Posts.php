@@ -74,21 +74,12 @@ final class Posts
     {
         $title = Input::text($input['title'] ?? '', 'Title', Input::TITLE_LIMIT);
         $body = Input::text($input['content'] ?? '', 'Post', Input::BODY_LIMIT, false);
-        $link = Input::text($input['link'] ?? '', 'Link', 500, false);
+        $link = Input::text($input['link'] ?? '', 'Link', Input::LINK_LIMIT, false);
         if ($link !== '' && (!filter_var($link, FILTER_VALIDATE_URL) || !preg_match('~^https?://~i', $link))) {
             throw new DomainException('Enter a complete HTTP or HTTPS link.');
         }
         $audience = Input::choice($input['visibility'] ?? null, ['public','members','mutual','private']);
-        $fields = array_column($this->fields($section), 'name', 'id');
-        $raw = $input['values'] ?? [];
-        if (!is_array($raw) || array_diff_key($raw, $fields)) {
-            throw new DomainException('Use fields from the selected community.');
-        }
-        $values = [];
-        foreach ($raw as $key => $value) {
-            $value = Input::text($value, $fields[$key], Input::VALUE_LIMIT, false);
-            if ($value !== '') $values[$key] = $value;
-        }
+        $values = $this->validatedValues($section, $input);
         $new = $old = null;
         $this->db->begin_transaction();
         try {
@@ -124,6 +115,22 @@ final class Posts
         }
         if ($media !== $old) Media::remove($old);
         return $id;
+    }
+
+    // Check the selected community fields before starting the write transaction.
+    private function validatedValues(int $section, array $input): array
+    {
+        $fields = array_column($this->fields($section), 'name', 'id');
+        $raw = $input['values'] ?? [];
+        if (!is_array($raw) || array_diff_key($raw, $fields)) {
+            throw new DomainException('Use fields from the selected community.');
+        }
+        $values = [];
+        foreach ($raw as $key => $value) {
+            $value = Input::text($value, $fields[$key], Input::VALUE_LIMIT, false);
+            if ($value !== '') $values[$key] = $value;
+        }
+        return $values;
     }
 
     public function delete(int $id, int $viewer): void
