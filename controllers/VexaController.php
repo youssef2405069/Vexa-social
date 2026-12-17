@@ -136,7 +136,19 @@ final class VexaController
         $this->render('profile', $person['display'], compact('person')
             + $this->postPage($rows, $pageNumber, 'profile', ['id'=>$target]));
     }
-
+            
+        private function showFeed(): void
+    {
+        $sections = array_column($this->posts->communities(), null, 'id');
+        $section = isset($_GET['section']) ? Input::id($_GET['section']) : 0;
+        if ($section && !isset($sections[$section])) throw new HttpError('Community unavailable.', 404);
+        $pageNumber = $this->pageNumber();
+        $rows = $this->posts->feed($this->viewer, (int)($this->account['favorite_section'] ?? 0), $section,
+            offset: ($pageNumber - 1) * Posts::PAGE_SIZE);
+        $this->render('feed', $sections[$section]['name'] ?? 'Your feed', compact('sections','section')
+            + $this->postPage($rows, $pageNumber, 'feed', $section ? ['section'=>$section] : []));
+    }
+    
     private function submitInteraction(string $page, int $viewer): void
     {
         $postAction = in_array($page,self::POST_ACTIONS,true);
