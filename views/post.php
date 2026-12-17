@@ -55,7 +55,7 @@
         <form class="fields" method="post" action="<?= e(url('comment')) ?>">
             <?php formToken() ?>
             <input type="hidden" name="id" value="<?= e($post['id']) ?>">
-            <label>Your comment <input name="content" required maxlength="500" value="<?= e($commentDraft) ?>"></label>
+            <label>Your comment <input name="content" required maxlength="<?= Input::COMMENT_LIMIT ?>" value="<?= e($commentDraft) ?>"></label>
             <button class="button">Comment</button>
         </form>
     <?php elseif (!$settings['comments']): ?>
