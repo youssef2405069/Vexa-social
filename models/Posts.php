@@ -26,21 +26,21 @@ final class Posts
         )->fetch_all(MYSQLI_ASSOC);
     }
 
-    public function feed(int $viewer, int $favorite = 0, int $section = 0, int $post = 0, int $author = 0, bool $review = false, int $offset = 0): array
-    {
-        return Database::execute($this->db, 
-            'SELECT p.*, s.name AS community, u.username, u.display,
-             EXISTS(SELECT 1 FROM likes l WHERE l.post_id=p.id AND l.user_id=?) AS liked,
-             (SELECT COUNT(*) FROM likes l JOIN users lu ON lu.id=l.user_id WHERE l.post_id=p.id AND lu.suspended=0) AS likes
-             FROM posts p JOIN users u ON u.id=p.user_id JOIN sections s ON s.id=p.section_id
-             WHERE (?=1 OR (' . self::AUDIENCE . '))
-                 AND (?=0 OR p.section_id=?) AND (?=0 OR p.id=?) AND (?=0 OR p.user_id=?)
-             ORDER BY ((p.section_id=?) + EXISTS(
-                 SELECT 1 FROM follows f WHERE f.user_id=? AND f.target_id=p.user_id
-             )) DESC, p.id DESC LIMIT ? OFFSET ?',
-            [$viewer, (int)$review, $viewer, $viewer, $viewer, $section, $section, $post, $post, $author, $author, $favorite, $viewer, $post ? 1 : self::PAGE_SIZE + 1, $offset]
-        )->fetch_all(MYSQLI_ASSOC);
-    }
+public function feed(int $viewer, int $favorite = 0, int $section = 0, int $post = 0, int $author = 0, bool $review = false, int $offset = 0): array
+{
+    return Database::execute($this->db,
+        'SELECT p.*, s.name AS community, u.username,
+         EXISTS(SELECT 1 FROM likes l WHERE l.post_id=p.id AND l.user_id=?) AS liked,
+         (SELECT COUNT(*) FROM likes l JOIN users lu ON lu.id=l.user_id WHERE l.post_id=p.id AND lu.suspended=0) AS likes
+         FROM posts p JOIN users u ON u.id=p.user_id JOIN sections s ON s.id=p.section_id
+         WHERE (?=1 OR (' . self::AUDIENCE . '))
+             AND (?=0 OR p.section_id=?) AND (?=0 OR p.id=?) AND (?=0 OR p.user_id=?)
+         ORDER BY ((p.section_id=?) + EXISTS(
+             SELECT 1 FROM follows f WHERE f.user_id=? AND f.target_id=p.user_id
+         )) DESC, p.id DESC LIMIT ? OFFSET ?',
+        [$viewer, (int)$review, $viewer, $viewer, $viewer, $section, $section, $post, $post, $author, $author, $favorite, $viewer, $post ? 1 : self::PAGE_SIZE + 1, $offset]
+    )->fetch_all(MYSQLI_ASSOC);
+}
 
     public function visible(int $post, int $viewer, bool $review = false): array
     {
