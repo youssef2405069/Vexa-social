@@ -7,7 +7,7 @@ final class Accounts
     public function register(array $input): string
     {
         $username = Input::username($input['username'] ?? null);
-        $password = Input::password($input['password'] ?? null, 8);
+        $password = Input::password($input['password'] ?? null, Input::PASSWORD_MIN);
         try {
             Database::execute($this->db, 
                 'INSERT INTO users (username, password, display) VALUES (?, ?, ?)',

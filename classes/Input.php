@@ -5,6 +5,13 @@ final class Input
     public const TITLE_LIMIT = 120;
     public const BODY_LIMIT = 2000;
     public const VALUE_LIMIT = 80;
+    public const DISPLAY_LIMIT = 60;
+    public const BIO_LIMIT = 240;
+    public const LINK_LIMIT = 500;
+    public const COMMENT_LIMIT = 500;
+    public const MESSAGE_LIMIT = 600;
+    public const PASSWORD_MIN = 8;
+    public const PASSWORD_BYTE_LIMIT = 72;
 
     public static function text(mixed $raw, string $label, int $limit, bool $required = true): string
     {
@@ -44,8 +51,8 @@ final class Input
 
     public static function password(mixed $raw, int $min = 1): string
     {
-        if (!is_string($raw) || strlen($raw) > 72 || str_contains($raw, "\0") || preg_match_all('/./us', $raw) < $min) {
-            throw new DomainException("Password needs at least $min characters and must fit within 72 bytes.");
+        if (!is_string($raw) || strlen($raw) > self::PASSWORD_BYTE_LIMIT || str_contains($raw, "\0") || preg_match_all('/./us', $raw) < $min) {
+            throw new DomainException("Password needs at least $min characters and must fit within " . self::PASSWORD_BYTE_LIMIT . " bytes.");
         }
         return $raw;
     }

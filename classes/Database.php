@@ -1,9 +1,9 @@
 <?php
 
-class Database
+final class Database
 {
-    private static $instance = null;
-    private $connection;
+    private static ?self $instance = null;
+    private mysqli $connection;
 
     private function __construct($host, $username, $password, $database, $port)
     {
@@ -14,7 +14,7 @@ class Database
 
     private function __clone() {}
 
-    public static function getInstance($host, $username, $password, $database, $port)
+    public static function getInstance($host, $username, $password, $database, $port): self
     {
         if (self::$instance === null) {
             self::$instance = new self($host, $username, $password, $database, $port);
@@ -42,7 +42,7 @@ class Database
         }
     }
 
-    public function getConnection()
+    public function getConnection(): mysqli
     {
         return $this->connection;
     }
