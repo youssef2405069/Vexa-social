@@ -1,0 +1,14 @@
+.env
+*.local.php
+php-server.log
+__pycache__/
+.DS_Store
+
+# Local uploads, test media and editor settings
+assets/uploads/*
+!assets/uploads/.gitkeep
+!assets/uploads/.htaccess
+tests/fixtures/
+.vscode/
+.idea/
+Thumbs.db

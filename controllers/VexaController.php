@@ -1,0 +1,303 @@
+<?php
+
+final class VexaController
+{
+    private const ADMIN = ['features','suspend','reactivate','delete-member','hide-post','restore-post','hide-comment','restore-comment'];
+    private const POST_ACTIONS = ['like','unlike','comment','share'];
+    private ?array $account = null;
+    private int $viewer = 0;
+
+    public function __construct(
+        private Accounts $accounts, private Posts $posts, private Social $social, private Admin $admin
+    ) {}
+
+    public function run(): void
+    {
+        $this->account = isset($_SESSION['user']) ? $this->accounts->current($_SESSION['user']) : null;
+        $this->viewer = (int)($this->account['id'] ?? 0);
+        if (!$this->viewer) unset($_SESSION['user']);
+        $page = $_GET['page'] ?? 'feed';
+        try {
+            if (!is_string($page)) throw new HttpError('Page unavailable.', 404);
+            $method = $_SERVER['REQUEST_METHOD'];
+            if ($method === 'POST') {
+                if (empty($_POST) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+                    throw new HttpError('The request was empty or too large. Check the PHP upload limit.', 413);
+                }
+                if (!is_string($_POST['csrf'] ?? null) || !hash_equals($_SESSION['csrf'], $_POST['csrf'])) {
+                    throw new HttpError('The form expired. Reload it and try again.', 403);
+                }
+                $this->submit($page);
+            } elseif ($method === 'GET' || $method === 'HEAD') {
+                $this->show($page);
+            } else {
+                throw new HttpError('This method is unavailable.', 405);
+            }
+        } catch (HttpError | DomainException $exception) {
+            http_response_code($exception instanceof HttpError ? $exception->getCode() : 422);
+            $this->render('error', 'Vexa', ['error' => $exception->getMessage()]);
+        }
+    }
+
+    private function show(string $page): void
+    {
+        switch ($page) {
+            case 'feed':
+                $sections = array_column($this->posts->communities(), null, 'id');
+                $section = isset($_GET['section']) ? Input::id($_GET['section']) : 0;
+                if ($section && !isset($sections[$section])) throw new HttpError('Community unavailable.', 404);
+                $pageNumber = $this->pageNumber();
+                $rows = $this->posts->feed($this->viewer, (int)($this->account['favorite_section'] ?? 0), $section,
+                    offset: ($pageNumber - 1) * Posts::PAGE_SIZE);
+                $this->render('feed', $sections[$section]['name'] ?? 'Your feed', compact('sections','section')
+                    + $this->postPage($rows, $pageNumber, 'feed', $section ? ['section'=>$section] : []));
+                return;
+            case 'signup':
+            case 'login':
+                if ($this->viewer) redirect();
+                $this->accountForm($page);
+                return;
+            case 'create':
+            case 'edit':
+                $this->member(true);
+                $this->postForm($page);
+                return;
+            case 'post':
+            case 'media':
+                $review = isset($_GET['review']);
+                if ($review) $this->administrator();
+                $post = $this->posts->visible(Input::id($_GET['id'] ?? null), $this->viewer, $review);
+                if ($page === 'media') Media::send($post['media']);
+                $this->postView($post, $review);
+                return;
+            case 'people':
+                $this->member(true);
+                $this->render('people', 'Find people', ['people' => $this->social->people($this->viewer)]);
+                return;
+            case 'profile':
+                $target = isset($_GET['id']) ? Input::id($_GET['id']) : $this->member(true);
+                $person = $this->social->profile($target, $this->viewer);
+                $pageNumber = $this->pageNumber();
+                $rows = $this->posts->feed($this->viewer, author: $target, offset: ($pageNumber - 1) * Posts::PAGE_SIZE);
+                $this->render('profile', $person['display'], compact('person')
+                    + $this->postPage($rows, $pageNumber, 'profile', ['id'=>$target]));
+                return;
+            case 'profile-settings':
+                $this->member(true);
+                $this->render('profile-settings','Edit profile', ['sections' => $this->posts->communities()]);
+                return;
+            case 'messages':
+                $this->messages(isset($_GET['id']) ? Input::id($_GET['id']) : 0);
+                return;
+            case 'notifications':
+            case 'alerts':
+                $viewer = $this->member($page === 'notifications');
+                $notices = $this->social->notices($viewer);
+                if ($page === 'alerts') {
+                    header('Content-Type: application/json');
+                    $result = ['unread' => array_sum(array_column($notices,'unread'))];
+                    if (isset($_GET['list'])) {
+                        ob_start();
+                        require __DIR__ . '/../views/notice-list.php';
+                        $result['list'] = ob_get_clean();
+                    }
+                    echo json_encode($result, JSON_INVALID_UTF8_SUBSTITUTE);
+                    return;
+                }
+                $this->render('notifications','Notifications',compact('notices'));
+                return;
+            case 'admin':
+                $this->administrator();
+                $this->render('admin','Administration', $this->admin->content() + [
+                    'members' => $this->admin->members(), 'settings' => $this->social->settings(),
+                ]);
+                return;
+            case 'report':
+                $this->administrator();
+                $this->render('report','Engagement report', $this->admin->report());
+                return;
+            default:
+                throw new HttpError('Page unavailable.', 404);
+        }
+    }
+
+    private function submit(string $page): void
+    {
+        if ($page === 'signup' || $page === 'login') {
+            try {
+                if ($page === 'signup') {
+                    $this->accounts->register($_POST);
+                    $this->flash('Account created. Sign in to continue.');
+                    redirect('login');
+                }
+                $id = $this->accounts->signIn($_POST);
+                session_regenerate_id(true);
+                $_SESSION = ['user' => $id, 'csrf' => bin2hex(random_bytes(32))];
+                redirect($this->accounts->current($id)['role'] === 'admin' ? 'admin' : 'feed');
+            } catch (DomainException $error) {
+                http_response_code(422);
+                $this->accountForm($page, $error->getMessage());
+                exit;
+            }
+        }
+        if ($page === 'logout') {
+            $_SESSION = [];
+            session_regenerate_id(true);
+            redirect();
+        }
+        if (in_array($page, self::ADMIN, true)) {
+            $this->administrator();
+            $this->admin->update($page, $_POST);
+            $this->flash('Administration updated.');
+            redirect('admin');
+        }
+        $viewer = $this->member();
+        if ($page === 'create' || $page === 'edit') {
+            $this->postForm($page, true);
+            exit;
+        }
+        if ($page === 'delete-post') {
+            $this->posts->delete(Input::id($_POST['id'] ?? null), $viewer);
+            $this->flash('Post deleted.');
+            redirect();
+        }
+
+        $postAction = in_array($page,self::POST_ACTIONS,true);
+        $requiresTarget = $postAction || in_array($page,['follow','unfollow','message'],true);
+        if (!$requiresTarget && !in_array($page,['profile-settings','read'],true)) {
+            throw new HttpError('Action unavailable.', 404);
+        }
+        $id = $requiresTarget ? Input::id($_POST['id'] ?? null) : 0;
+        try {
+            $this->social->transact(function () use ($page,$id,$viewer,$postAction) {
+                $post = $postAction ? $this->posts->visible($id,$viewer) : null;
+                $this->social->write($page,$viewer,$id,$_POST,$post);
+            });
+        } catch (DomainException $exception) {
+            http_response_code(422);
+            if ($page === 'profile-settings') {
+                $this->render('profile-settings', 'Edit profile', [
+                    'sections'=>$this->posts->communities(), 'error'=>$exception->getMessage(),
+                    'draft'=>array_filter($_POST, 'is_string'),
+                ]);
+                exit;
+            }
+            if ($page === 'comment') {
+                $this->postView($this->posts->visible($id,$viewer), false, $exception->getMessage());
+                exit;
+            }
+            if ($page === 'message' && $this->social->settings()['messaging'] && $this->social->mutual($viewer,$id)) {
+                $this->messages($id, $exception->getMessage());
+                exit;
+            }
+            throw $exception;
+        }
+        if ($postAction) redirect('post', ['id' => $id] + ($page === 'share' ? ['share' => 1] : []));
+        if ($page === 'message') redirect('messages', ['id' => $id]);
+        if ($page === 'read') redirect('notifications');
+        redirect('profile', ['id' => $id ?: $viewer]);
+    }
+
+    private function postView(array $post, bool $review, ?string $error = null): void
+    {
+        $this->render('post', $post['title'], compact('post','review','error') + [
+            'details' => $this->posts->values($post['id']),
+            'comments' => $this->posts->comments($post['id']),
+            'settings' => $this->social->settings(),
+            'showShare' => isset($_GET['share']) && $post['visibility'] !== 'private',
+            'commentDraft' => is_string($_POST['content'] ?? null) ? $_POST['content'] : '',
+        ]);
+    }
+
+    private function pageNumber(): int
+    {
+        return isset($_GET['p']) ? Input::id($_GET['p']) : 1;
+    }
+
+    private function postPage(array $rows, int $pageNumber, string $pageName, array $scope): array
+    {
+        return compact('pageNumber','pageName','scope') + [
+            'posts' => array_slice($rows,0,Posts::PAGE_SIZE), 'hasMore' => count($rows) > Posts::PAGE_SIZE,
+        ];
+    }
+
+    private function messages(int $target, ?string $error = null): void
+    {
+        $viewer = $this->member(true);
+        if (!$this->social->settings()['messaging']) throw new HttpError('Messaging is disabled.', 403);
+        if ($target && !$this->social->mutual($viewer,$target)) {
+            throw new HttpError('Messages require mutual follows.', 403);
+        }
+        $pageNumber = $this->pageNumber();
+        $rows = $target ? $this->social->conversation($viewer,$target,($pageNumber - 1) * Social::THREAD_SIZE) : [];
+        $peers = array_column($this->social->peers($viewer),null,'id');
+        $this->render('messages','Messages',compact('peers','target','pageNumber','error') + [
+            'thread' => array_reverse(array_slice($rows,0,Social::THREAD_SIZE)),
+            'hasMore' => count($rows) > Social::THREAD_SIZE,
+            'draft' => is_string($_POST['content'] ?? null) ? $_POST['content'] : '',
+            'pageName' => 'messages', 'scope' => ['id'=>$target],
+        ]);
+    }
+
+    private function accountForm(string $page, ?string $error = null): void
+    {
+        $username = is_string($_POST['username'] ?? null) ? $_POST['username'] : '';
+        $this->render('account',$page === 'signup' ? 'Join Vexa' : 'Sign in', compact('page','username','error'));
+    }
+
+    private function postForm(string $page, bool $submitted = false): void
+    {
+        $id = $page === 'edit' ? Input::id($_GET['id'] ?? null) : 0;
+        $post = $id ? $this->posts->owned($id,$this->viewer) : [];
+        if (!empty($post['hidden'])) throw new HttpError('A moderator must restore this post before editing.', 403);
+        $sections = array_column($this->posts->communities(),null,'id');
+        $section = (int)($post['section_id'] ?? (isset($_GET['section']) ? Input::id($_GET['section']) : 0));
+        if ($section && !isset($sections[$section])) throw new HttpError('Community unavailable.', 404);
+        $values = $id ? array_column($this->posts->values($id),'value','id') : [];
+        $error = null;
+        if ($submitted) {
+            try {
+                if (!$section) throw new DomainException('Choose a community first.');
+                $saved = $this->posts->save($id,$this->viewer,$section,$_POST,$_FILES['media'] ?? null);
+                $this->flash($id ? 'Post updated.' : 'Post published.');
+                redirect('post',['id'=>$saved]);
+            } catch (DomainException $failure) {
+                http_response_code(422);
+                $error = $failure->getMessage();
+                $post = array_filter($_POST,'is_string') + $post;
+                $values = is_array($_POST['values'] ?? null) ? array_filter($_POST['values'],'is_string') : [];
+            }
+        }
+        $fields = $section ? $this->posts->fields($section) : [];
+        $this->render('post-form',$id ? 'Edit post' : 'New post', compact('id','post','sections','section','fields','values','error'));
+    }
+
+    private function member(bool $redirectGuest = false): int
+    {
+        if (!$this->viewer) {
+            if ($redirectGuest) redirect('login');
+            throw new HttpError('Sign in to continue.', 403);
+        }
+        return $this->viewer;
+    }
+
+    private function administrator(): void
+    {
+        if (($this->account['role'] ?? '') !== 'admin') throw new HttpError('Administrator access required.', 403);
+    }
+
+    private function flash(string $message): void
+    {
+        $_SESSION['flash'] = $message;
+    }
+
+    private function render(string $view, string $title, array $data = []): void
+    {
+        $account = $this->account;
+        $viewer = $this->viewer;
+        $flash = $_SESSION['flash'] ?? null;
+        unset($_SESSION['flash']);
+        extract($data, EXTR_SKIP);
+        require __DIR__ . '/../views/layout.php';
+    }
+}
