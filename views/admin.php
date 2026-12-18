@@ -5,6 +5,7 @@ $totals = [
         $members,
         static fn(array $member): bool => (bool)$member['suspended']
     )),
+    'Open reports' => count($reports),
     'Hidden posts' => count(array_filter(
         $posts,
         static fn(array $post): bool => (bool)$post['hidden']
@@ -50,6 +51,8 @@ $panels = [
         <a href="#members" data-admin-jump>Member list</a>
         <a href="#posts" data-admin-jump>Post queue</a>
         <a href="#comments" data-admin-jump>Comment queue</a>
+        <a href="#reports" data-admin-jump>Reports</a>
+        <a href="#audit-log" data-admin-jump>Audit log</a>
         <a href="#features">Feature settings</a>
     </nav>
 
@@ -147,6 +150,31 @@ $panels = [
                     <?php endforeach; ?>
                 </details>
             <?php endforeach; ?>
+            <details class="admin-card" id="reports">
+                <summary>Reported posts</summary>
+                <?php if (!$reports): ?><p class="hint">No open reports.</p><?php endif ?>
+                <?php foreach ($reports as $report): ?>
+                    <div class="comment"><strong><?= e($report['title']) ?></strong>
+                        <p><?= e($report['reason']) ?></p>
+                        <p class="meta">Reported by @<?= e($report['username']) ?> · <?= e($report['created_at']) ?></p>
+                        <div class="actions">
+                            <a class="quiet" href="<?= e(url('post',['id'=>$report['post_id'],'review'=>1])) ?>">Review post</a>
+                            <?php actionButton('hide-post','Hide post',$report['post_id']) ?>
+                            <?php actionButton('resolve-report','Resolve report',$report['id']) ?>
+                        </div>
+                    </div>
+                <?php endforeach ?>
+            </details>
+            <details class="admin-card" id="audit-log">
+                <summary>Recent moderation activity</summary>
+                <?php if (!$log): ?><p class="hint">No recorded actions yet.</p><?php endif ?>
+                <?php foreach ($log as $entry): ?>
+                    <div class="list-row"><div><strong><?= e(ucfirst(str_replace('-',' ',$entry['action']))) ?></strong>
+                        <?php if ($entry['subject_id']): ?><span class="meta"> · Record <?= e($entry['subject_id']) ?></span><?php endif ?>
+                        <p class="meta"><?= e($entry['username'] ?? 'Former member') ?> · <?= e($entry['created_at']) ?></p></div></div>
+                <?php endforeach ?>
+            </details>
+
         </div>
 
         <section class="admin-card" id="features">

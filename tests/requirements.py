@@ -33,9 +33,9 @@ def run(base, credentials):
         check((private_name in page) == allowed and (private_bio in page) == allowed,
               'Profile details or title leaked / missing')
         if viewer is not guest and viewer is not owner:
-            check((private_name in viewer.open('people')) == allowed, 'Directory display name leaked / missing')
+            check((private_name in viewer.open('people&q=' + name)) == allowed, 'Directory display name leaked / missing')
         for url in ('feed', route):
-            check(private_name not in viewer.open(url), 'Username-only author labels leaked a display name')
+            check((private_name in viewer.open(url)) == allowed, 'Post author label violated profile privacy')
 
     owner.submit('profile-settings','profile-settings',{**draft,'privacy':'members'})
     verify(guest, False)

@@ -63,9 +63,20 @@ $form = $draft + ($selected ?? []);
                 <label>Category (optional)
                     <input name="category" maxlength="60" value="<?= e($form['category'] ?? '') ?>">
                 </label>
-                <label>Community image (optional)
+                <label>Cover image (optional)
                     <input type="file" name="image" accept="image/jpeg,image/png,image/webp">
                 </label>
+                <label>Community icon <input type="file" name="icon" accept="image/jpeg,image/png,image/webp"></label>
+                <?php if ($editing && $selected['icon_image']): ?><label class="check"><input type="checkbox" name="remove_icon"> Remove icon</label><?php endif ?>
+                <label>Directory visibility
+                    <select name="listing">
+                        <option value="listed">Listed</option>
+                        <option value="unlisted" <?= ($form['listing'] ?? ((int)($form['listed'] ?? 1) ? 'listed' : 'unlisted')) === 'unlisted' ? 'selected' : '' ?>>Unlisted</option>
+                    </select>
+                </label>
+                <p class="hint">Unlisted communities are hidden from the directory. People with the link can still open them.</p>
+                <label>Rules<textarea name="rules" rows="4" maxlength="1500"><?= e($form['rules'] ?? '') ?></textarea></label>
+                <?php if ($editing): ?><a href="<?= e(url('community-manage',['id'=>$selected['id']])) ?>">Manage members and posts</a><?php endif ?>
                 <p class="hint">Use a JPG, PNG or WebP image up to 5 MB.</p>
                 <?php if ($editing && $selected['image']): ?>
                     <label class="check">

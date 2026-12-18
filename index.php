@@ -7,6 +7,7 @@ require __DIR__ . '/classes/Media.php';
 require __DIR__ . '/models/Accounts.php';
 require __DIR__ . '/models/Posts.php';
 require __DIR__ . '/models/Social.php';
+require __DIR__ . '/models/Communities.php';
 require __DIR__ . '/models/Admin.php';
 require __DIR__ . '/controllers/VexaController.php';
 
@@ -39,6 +40,21 @@ function formToken(): void
     echo '<input type="hidden" name="csrf" value="' . e($_SESSION['csrf']) . '">';
 }
 
+function socialText(string $content): string
+{
+    $tokens = preg_split('/((?<![\p{L}\p{N}_@#])(?:#[\p{L}\p{N}_]{1,40}|@[a-zA-Z0-9_]{3,30}))(?=[^\p{L}\p{N}_]|$)/u',
+        $content,-1,PREG_SPLIT_DELIM_CAPTURE);
+    if ($tokens === false) return e($content);
+    $html = '';
+    foreach ($tokens as $position => $part) {
+        $html .= $position % 2
+            ? '<a href="' . e(url('explore',['type'=>$part[0] === '#' ? 'posts' : 'people',
+                'q'=>$part[0] === '#' ? $part : substr($part,1)])) . '">' . e($part) . '</a>'
+            : e($part);
+    }
+    return $html;
+}
+
 function actionButton(string $action, string $label, int $id, bool $confirm = false): void
 {
     require __DIR__ . '/views/action-button.php';
@@ -53,7 +69,7 @@ try {
         (int)(getenv('VEXA_DB_PORT') ?: 3306)
     )->getConnection();
     $social = new Social($db);
-    (new VexaController(new Accounts($db), new Posts($db), $social, new Admin($db,$social)))->run();
+    (new VexaController(new Accounts($db), new Posts($db), $social, new Admin($db,$social), new Communities($db,$social)))->run();
 } catch (mysqli_sql_exception $exception) {
     error_log($exception->getMessage());
     http_response_code(500);

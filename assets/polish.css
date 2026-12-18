@@ -1,102 +1,28 @@
-/* Shared refinements for the existing Vexa theme. */
-:root {
-    --bg: #09110e;
-    --surface: #0f1d17;
-    --surface-raised: #101f17;
-    --muted: #b5c9bd;
-    --border: #40544a;
+@media(max-width: 1170px) {
+    .site-frame { grid-template-columns: 9rem minmax(0,1fr); }
+    .main-nav a { padding-inline: .55rem; gap: .48rem; }
+    .feed-layout { grid-template-columns: minmax(0,1fr) minmax(12rem,34%); }
 }
-
-body { min-height: 100vh; }
-.bar { background: #1f3027; }
-.feed-hero { background: #0e1b15; }
-.feed-hero .tag { margin-top: .65rem; }
-.post-card, .card.profile-card { border-color: var(--border); }
-
-.auth-layout {
-    display: grid;
-    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
-    align-items: start;
-    gap: clamp(1rem, 4vw, 3rem);
+@media(max-width: 960px) {
+    .site-frame { grid-template-columns: minmax(0,1fr); margin-top: .55rem; }
+    .main-nav { position: static; display: flex; flex-wrap: wrap; padding: .25rem; border: 1px solid var(--border); background: var(--surface); border-radius: .85rem; }
+    .main-nav a { padding: .5rem; }
 }
-
-.auth-intro {
-    display: grid;
-    justify-items: start;
-    gap: 1rem;
-    padding: clamp(1.3rem, 5vw, 2.8rem);
-    background: #0f2218;
-    border: 1px solid #274636;
-    border-radius: 1rem;
+@media(max-width: 680px) {
+    .bar, .site-frame { width: calc(100% - 1rem); }
+    .global-search { order: 3; flex-basis: 100%; max-width: none; }
+    .account-name { display: none; }
+    .account-nav { gap: .1rem; }
+    .main-nav a { font-size: .78rem; }
+    .main-nav .ui-icon { width: .92rem; height: .92rem; }
+    .feed-layout, .auth-layout, .inbox-layout, .search-filters { grid-template-columns: minmax(0,1fr); }
+    .rail { order: 2; }
+    .auth-intro { display: none; }
+    .chat-open .inbox-list, .inbox-layout:not(.chat-open) .chat-panel { display: none; }
+    .chat-back { display: inline-flex; }
+    .notification-popover { position: fixed; top: 3.9rem; right: .5rem; }
+    .notification-row { grid-template-columns: auto minmax(0,1fr); }
+    .notification-row > .actions { grid-column: 2; }
+    .cover { aspect-ratio: 2.5 / 1; }
 }
-
-.auth-intro h2 { font-size: clamp(1.55rem, 4vw, 2.35rem); line-height: 1.14; }
-.auth-kicker { color: var(--accent); font-size: .85rem; font-weight: 700; }
-.auth-intro p:not(.auth-kicker) { color: #deeee3; }
-.auth-card { min-width: 0; padding: clamp(1.15rem, 4vw, 2.15rem); }
-.auth-card h1 { margin-bottom: .4rem; }
-.auth-card form { margin-top: 1.35rem; }
-.auth-password, .auth-password label { margin: 0; }
-.auth-password label { display: block; margin-bottom: .3rem; }
-.auth-input-row { position: relative; }
-.auth-input-row input { padding-inline-end: 3.1rem; }
-.auth-eye {
-    position: absolute;
-    inset-inline-end: .3rem;
-    inset-block-start: 50%;
-    transform: translateY(-50%);
-    display: grid;
-    place-items: center;
-    width: 2.35rem;
-    height: 2.35rem;
-    border: 0;
-    border-radius: .45rem;
-    background: transparent;
-    color: var(--text);
-}
-
-.auth-eye:hover { background: var(--surface-raised); }
-.auth-eye-slash { display: none; }
-.auth-eye[aria-pressed="true"] .auth-eye-slash { display: inline; }
-.auth-validation { margin-top: .3rem; color: var(--danger); font-size: .84rem; }
-.auth-validation:empty { display: none; }
-.auth-card .auth-submit { justify-self: stretch; justify-content: center; }
-.auth-submit:disabled { opacity: .75; cursor: wait; }
-
-.view-communities-admin .shell { max-width: 1160px !important; }
-.community-admin-grid {
-    display: grid;
-    align-items: start;
-    grid-template-columns: minmax(0, 1fr) minmax(0, .85fr);
-    gap: 1rem;
-}
-.community-admin-row { display: grid; gap: .7rem; }
-.community-cover {
-    display: block;
-    width: 100%;
-    max-height: 270px;
-    aspect-ratio: 3 / 1;
-    object-fit: cover;
-    border-radius: var(--radius);
-    margin: .85rem 0;
-}
-
-@media (max-width: 680px) {
-    .auth-layout, .community-admin-grid { grid-template-columns: minmax(0, 1fr); }
-    .auth-card { grid-row: 1; }
-    .auth-intro { gap: .65rem; }
-    .community-cover { aspect-ratio: 2 / 1; }
-}
-
-.skip-link {
-    position: fixed;
-    z-index: 10;
-    inset: .75rem auto auto .75rem;
-    padding: .6rem 1rem;
-    border-radius: .5rem;
-    background: var(--accent);
-    color: var(--accent-ink);
-    transform: translateY(calc(-100% - 1rem));
-}
-
-.skip-link:focus { transform: none; color: var(--accent-ink); }
+@media(prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; } }

@@ -5,6 +5,7 @@ document.querySelectorAll('.admin-panels details').forEach((panel) => {
     const result = panel.querySelector('[data-admin-result]');
     const rows = [...panel.querySelectorAll('[data-admin-row]')];
 
+    if (!controls || !search || !status || !result) return;
     controls.hidden = false;
 
     function filterRows() {

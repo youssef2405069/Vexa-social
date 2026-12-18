@@ -21,20 +21,39 @@ jobs:
       - name: Install PHP and MariaDB client
         run: |
           sudo apt-get update
-          sudo apt-get install -y php-cli php-mysql mariadb-client
-      - name: Import schema and lint PHP
+          sudo apt-get install -y php-cli php-mysql mariadb-client ffmpeg
+      - name: Import disposable schema and load fixtures
         run: |
           mariadb -h 127.0.0.1 -u root -p"$VEXA_DB_PASSWORD" < database/vexa.sql
+          mariadb -h 127.0.0.1 -u root -p"$VEXA_DB_PASSWORD" vexa_minimal < tests/demo-data.sql
           find . -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Test validation and database constraints
         run: |
           php tests/validation.php
+          php tests/report.php
+          node --test tests/account-ui.test.js tests/ui.test.js tests/live-ui.test.js
           mariadb -h 127.0.0.1 -u root -p"$VEXA_DB_PASSWORD" vexa_minimal < tests/constraints.sql
+      - name: Generate disposable test media
+        run: |
+          mkdir -p tests/fixtures
+          ffmpeg -v error -y -f lavfi -i color=c=blue:s=160x120 -frames:v 1 -threads 1 tests/fixtures/photo.png
+          ffmpeg -v error -y -f lavfi -i color=c=blue:s=160x120:d=2 -c:v libx264 -pix_fmt yuv420p tests/fixtures/clip.mp4
       - name: Test HTTP workflows
         run: |
           export VEXA_UPLOAD_DIR="$RUNNER_TEMP/vexa-minimal-media"
-          php -d upload_max_filesize=25M -d post_max_size=40M -S 127.0.0.1:8093 > php-server.log 2>&1 &
+          php -d upload_max_filesize=25M -d post_max_size=40M -S 127.0.0.1:8093 router.php > php-server.log 2>&1 &
           curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8093/ > /dev/null
           python3 -c "import sys; sys.path.insert(0, 'tests'); from http_client import Browser; Browser('http://127.0.0.1:8093/index.php?page=').register('ci_admin', 'Vexa-CI-Admin!')"
           mariadb -h 127.0.0.1 -u root -p"$VEXA_DB_PASSWORD" vexa_minimal -e "UPDATE users SET role = 'admin' WHERE username = 'ci_admin'"
           python3 tests/workflow.py http://127.0.0.1:8093/ --admin ci_admin 'Vexa-CI-Admin!'
+          python3 tests/social_platform.py http://127.0.0.1:8093/ --admin ci_admin 'Vexa-CI-Admin!'
+          python3 tests/edges.py http://127.0.0.1:8093/ --admin ci_admin 'Vexa-CI-Admin!'
+      - name: Test desktop, tablet and mobile with Chromium
+        run: |
+          python3 -m venv "$RUNNER_TEMP/vexa-playwright"
+          "$RUNNER_TEMP/vexa-playwright/bin/pip" install playwright
+          "$RUNNER_TEMP/vexa-playwright/bin/python" -m playwright install --with-deps chromium
+          export VEXA_UPLOAD_DIR="$RUNNER_TEMP/vexa-minimal-media"
+          php -d upload_max_filesize=25M -d post_max_size=40M -S 127.0.0.1:8094 router.php > browser-server.log 2>&1 &
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8094/ > /dev/null
+          "$RUNNER_TEMP/vexa-playwright/bin/python" tests/browser.py http://127.0.0.1:8094/ --admin ci_admin 'Vexa-CI-Admin!'

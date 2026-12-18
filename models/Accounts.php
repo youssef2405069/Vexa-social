@@ -49,7 +49,7 @@ final class Accounts
     public function current(int $id): ?array
     {
         return Database::execute($this->db, 
-            'SELECT id, username, role, display, bio, profile_visibility, favorite_section FROM users WHERE id = ? AND password IS NOT NULL AND suspended = 0',
+            'SELECT id, username, role, display, bio, profile_visibility, favorite_section, avatar_image, cover_image, muted_notices FROM users WHERE id = ? AND password IS NOT NULL AND suspended = 0',
             [$id]
         )->fetch_assoc();
     }
