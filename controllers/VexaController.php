@@ -16,7 +16,7 @@ final class VexaController
         $this->account = isset($_SESSION['user']) ? $this->accounts->current($_SESSION['user']) : null;
         $this->viewer = (int)($this->account['id'] ?? 0);
         if (!$this->viewer) unset($_SESSION['user']);
-        $page = $_GET['page'] ?? 'feed';
+        $page = $_GET['page'] ?? 'landing';
         try {
             if (!is_string($page)) throw new HttpError('Page unavailable.', 404);
             $method = $_SERVER['REQUEST_METHOD'];
@@ -42,6 +42,12 @@ final class VexaController
     private function show(string $page): void
     {
         switch ($page) {
+            case 'landing':
+                if ($this->viewer) redirect($this->isAdmin() ? 'admin' : 'feed');
+                $this->render('landing','Welcome to Vexa',[
+                    'communities' => $this->communities->directory(0, limited: false),
+                ]);
+                return;
             case 'feed':
                 $this->showFeed();
                 return;
@@ -135,9 +141,10 @@ final class VexaController
             return;
         }
         if ($page === 'logout') {
+            $this->member();
             $_SESSION = [];
             session_regenerate_id(true);
-            redirect();
+            redirect('landing');
         }
         if (in_array($page, self::ADMIN, true)) {
             $this->administrator();
@@ -414,7 +421,7 @@ final class VexaController
             'details' => $this->posts->values($post['id']),
             'comments' => $this->posts->comments($post['id']),
             'settings' => $this->social->settings(),
-            'showShare' => isset($_GET['share']) && $post['visibility'] !== 'private',
+            'showShare' => $this->viewer && isset($_GET['share']) && $post['visibility'] !== 'private',
             'commentDraft' => is_string($_POST['content'] ?? null) ? $_POST['content'] : '',
         ]);
     }

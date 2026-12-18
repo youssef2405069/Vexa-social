@@ -26,3 +26,41 @@
     .cover { aspect-ratio: 2.5 / 1; }
 }
 @media(prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; } }
+
+/* Welcome page: reuse Vexa's existing palette, card surfaces and type. */
+.view-landing .site-frame {
+    width: min(94%, 68rem);
+    grid-template-columns: minmax(0, 1fr);
+    margin: clamp(1rem, 4vw, 3rem) auto;
+}
+.landing-hero {
+    display: grid;
+    justify-items: center;
+    gap: 1rem;
+    text-align: center;
+    padding: clamp(2rem, 7vw, 4.5rem) clamp(1rem, 5vw, 3rem);
+    border-radius: var(--radius);
+    background: #272044;
+    color: #f8f6ff;
+}
+.landing-mark { width: 3.6rem; font-size: 2rem; border-radius: 1rem; background: #f8f6ff; color: var(--accent-strong); }
+.landing-hero h1 { font-size: clamp(2rem, 5vw, 3.5rem); }
+.landing-hero > p { max-width: 33rem; color: #ddd5fa; }
+.landing-actions { justify-content: center; margin-top: .4rem; }
+.landing-actions a { padding: .8rem 1.2rem; min-height: 3rem; font-size: 1rem; }
+.landing-actions .button { color: var(--accent-strong); background: #f8f6ff; }
+.landing-actions .button:hover { background: #ddd5fa; }
+.landing-secondary { color: #f8f6ff; border-color: #a99bc8; }
+.landing-secondary:hover { color: var(--accent-strong); }
+.landing-hero .landing-note { font-size: .85rem; }
+.landing-communities { display: grid; gap: var(--gap); padding-block: .75rem; }
+.landing-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap: var(--gap); }
+.landing-community { text-decoration: none; text-align: center; justify-items: center; color: var(--text); }
+.landing-community:hover { border-color: var(--accent); color: var(--accent-strong); }
+.landing-community .avatar-lg { width: 3.2rem; height: 3.2rem; font-size: 1.3rem; }
+.guest-note { display: block; color: var(--muted); font-size: .9rem; }
+@media(max-width: 480px) {
+    .landing-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .landing-actions { width: 100%; }
+    .landing-actions a { width: 100%; }
+}

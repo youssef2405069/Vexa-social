@@ -34,7 +34,7 @@ final class Admin
         $category = Input::text($input['category'] ?? '', 'Category', 60, false);
         $newImage = $oldImage = $image = $newIcon = $oldIcon = $icon = null;
         $rules = Input::text($input['rules'] ?? '', 'Rules', 1500, false);
-        $listed = (int)(($input['listing'] ?? 'listed') === 'listed');
+        $listed = (int)(Input::choice($input['listing'] ?? 'listed', ['listed','unlisted']) === 'listed');
 
         $this->db->begin_transaction();
         try {

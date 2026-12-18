@@ -24,10 +24,14 @@
         </header>
         <?php if (!$section): ?>
             <nav class="tabs" aria-label="Feed filter">
-                <?php foreach (['for-you'=>'For you','following'=>'Following','joined'=>'Joined communities','latest'=>'Latest','popular'=>'Popular'] as $key=>$label): ?>
+                <?php $filters = ['for-you'=>'For you'] + ($account ? ['following'=>'Following','joined'=>'Joined communities'] : []) + ['latest'=>'Latest','popular'=>'Popular']; ?>
+                <?php foreach ($filters as $key=>$label): ?>
                     <a href="<?= e(url('feed',['mode'=>$key])) ?>" <?= $mode === $key ? 'aria-current="page"' : '' ?>><?= e($label) ?></a>
                 <?php endforeach ?>
             </nav>
+        <?php endif ?>
+        <?php if (!$account): ?>
+            <p class="card guest-note">You’re browsing as a guest. <a href="<?= e(url('login')) ?>">Log in</a> or <a href="<?= e(url('signup')) ?>">create an account</a> to join the conversation.</p>
         <?php endif ?>
         <?php require __DIR__ . '/post-list.php' ?>
     </section>

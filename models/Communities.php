@@ -4,7 +4,7 @@ final class Communities
 {
     public function __construct(private mysqli $db, private Social $social) {}
 
-    public function directory(int $viewer, string $query = '', string $sort = 'name'): array
+    public function directory(int $viewer, string $query = '', string $sort = 'name', bool $limited = true): array
     {
         $order = $sort === 'active' ? 'latest DESC,s.name' : ($sort === 'popular' ? 'member_count DESC,s.name' : 's.name');
         return $this->social->rows("SELECT s.*,
@@ -14,7 +14,7 @@ final class Communities
             (SELECT MAX(p.created_at) FROM posts p JOIN users u ON u.id=p.user_id
                 WHERE p.section_id=s.id AND p.visibility IN ('public','members') AND p.hidden=0 AND u.suspended=0) AS latest
             FROM sections s WHERE s.listed=1 AND (?='' OR LOCATE(?,s.name)>0
-                OR LOCATE(?,s.description)>0 OR LOCATE(?,s.category)>0) ORDER BY $order LIMIT 60",
+                OR LOCATE(?,s.description)>0 OR LOCATE(?,s.category)>0) ORDER BY $order" . ($limited ? " LIMIT 60" : ""),
             [$viewer,$query,$query,$query,$query]);
     }
 

@@ -146,7 +146,7 @@ def run(base, credentials):
     prefix = base.split('index.php?page=')[0]
     direct = Browser(prefix)
     for path in ('database/vexa.sql','database/local-demo-admin.sql','tests/validation.php','tests/phpunit.xml','tests/tools/phpunit.phar',
-                 'docs/Testing.md','.github/workflows/checks.yml','models/Accounts.php','README.md','.gitignore','router.php'):
+                 'docs/Testing.md','.git/config','.htaccess','views/landing.php','.github/workflows/checks.yml','models/Accounts.php','README.md','.gitignore','router.php'):
         try:
             direct.open(path,status=404)
         except AssertionError:
