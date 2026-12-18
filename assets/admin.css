@@ -7,6 +7,21 @@
     background: var(--surface);
     box-shadow: var(--shadow);
 }
+
+.admin-status {
+    width: fit-content;
+    border-radius: 2rem;
+    padding: .18rem .5rem;
+    font-size: .75rem;
+    color: #a8ebcc;
+    background: #203c32;
+}
+
+.admin-status-restricted {
+    color: #ffca9f;
+    background: #493122;
+}
+
 .admin-hero { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .85rem; padding: clamp(1rem,3vw,2rem); }
 .admin-hero h1 { margin: .15rem 0 .25rem; }
 .admin-hero p, .admin-row-text p, .admin-result, .admin-ranking span { color: var(--muted); }

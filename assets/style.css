@@ -1,23 +1,29 @@
 :root {
-    color-scheme: light;
-    --bg: #f4f5fa;
-    --surface: #fff;
-    --surface-raised: #f8f8fc;
-    --border: #e1e3ee;
-    --text: #222438;
-    --muted: #596078;
-    --accent: #4e40a1;
-    --accent-strong: #362780;
-    --accent-ink: #fff;
-    --accent-panel: #ece9ff;
-    --danger: #a12446;
-    --shadow: 0 3px 12px #2822440c;
+    color-scheme: dark;
+
+    --bg: #111218;
+    --surface: #1a1c25;
+    --surface-raised: #222531;
+    --border: #343849;
+
+    --text: #f1f0f7;
+    --muted: #b4b8ca;
+
+    --accent: #b5a7ff;
+    --accent-strong: #d0c7ff;
+    --accent-ink: #1b1436;
+    --accent-panel: #30284d;
+
+    --danger: #ff9daf;
+    --shadow: 0 3px 14px rgb(0 0 0 / 24%);
+
     --radius: 16px;
     --gap: clamp(.75rem, 2vw, 1.25rem);
     font: 16px/1.55 "Segoe UI", system-ui, sans-serif;
     background: var(--bg);
     color: var(--text);
 }
+
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 0; }
 h1, h2, h3, p { margin: 0; overflow-wrap: anywhere; }

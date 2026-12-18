@@ -43,7 +43,25 @@
     background: #272044;
     color: #f8f6ff;
 }
-.landing-mark { width: 3.6rem; font-size: 2rem; border-radius: 1rem; background: #f8f6ff; color: var(--accent-strong); }
+
+.landing-mark {
+    width: 3.6rem;
+    font-size: 2rem;
+    border-radius: 1rem;
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.landing-actions .button {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.landing-actions .button:hover {
+    background: var(--accent-strong);
+    color: var(--accent-ink);
+}
+
 .landing-hero h1 { font-size: clamp(2rem, 5vw, 3.5rem); }
 .landing-hero > p { max-width: 33rem; color: #ddd5fa; }
 .landing-actions { justify-content: center; margin-top: .4rem; }
