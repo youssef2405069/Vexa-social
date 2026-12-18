@@ -40,7 +40,10 @@ class Browser:
         return self.open(route, {'csrf': token, **data}, status)
 
     def register(self, username, password):
-        return self.submit('signup', 'signup', {'username': username, 'password': password})
+        return self.submit('signup', 'signup', {
+            'username': username, 'display': username, 'email': username + '@example.test',
+            'password': password, 'confirm_password': password,
+        })
 
     def login(self, username, password, status=200):
         return self.submit('login', 'login', {'username': username, 'password': password}, status)

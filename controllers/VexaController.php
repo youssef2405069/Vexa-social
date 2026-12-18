@@ -81,6 +81,16 @@ final class VexaController
             case 'alerts':
                 $this->showNotifications($page);
                 return;
+            case 'community-image':
+                $id = Input::id($_GET['id'] ?? null);
+                $community = $this->social->rows('SELECT image FROM sections WHERE id=?', [$id])[0]
+                    ?? throw new HttpError('Community unavailable.', 404);
+                Media::send($community['image']);
+                return;
+            case 'communities-admin':
+                $this->administrator();
+                $this->communityAdmin();
+                return;
             case 'admin':
                 $this->administrator();
                 $this->render('admin','Administration', $this->admin->content() + [
@@ -113,6 +123,26 @@ final class VexaController
             $this->flash('Administration updated.');
             redirect('admin');
         }
+        if (in_array($page, ['community-create', 'community-edit', 'community-delete'], true)) {
+            $this->administrator();
+            $id = $page === 'community-create' ? null : Input::id($_POST['id'] ?? null);
+            try {
+                if ($page === 'community-delete') {
+                    $this->admin->deleteCommunity($id);
+                    $this->flash('Community deleted.');
+                    redirect('communities-admin');
+                }
+
+                $saved = $this->admin->saveCommunity($id, $_POST, $_FILES['image'] ?? null);
+                $this->flash($id === null ? 'Community published.' : 'Community updated.');
+                redirect('communities-admin', ['id' => $saved]);
+            } catch (DomainException $error) {
+                http_response_code(422);
+                $this->communityAdmin($id, $error->getMessage(), array_filter($_POST, 'is_string'));
+                exit;
+            }
+        }
+
         $viewer = $this->member();
         if ($page === 'create' || $page === 'edit') {
             $this->postForm($page, true);
@@ -274,7 +304,23 @@ final class VexaController
     private function accountForm(string $page, ?string $error = null): void
     {
         $username = is_string($_POST['username'] ?? null) ? $_POST['username'] : '';
-        $this->render('account',$page === 'signup' ? 'Join Vexa' : 'Sign in', compact('page','username','error'));
+        $display = is_string($_POST['display'] ?? null) ? $_POST['display'] : '';
+        $email = is_string($_POST['email'] ?? null) ? $_POST['email'] : '';
+
+        $this->render('account', $page === 'signup' ? 'Join Vexa' : 'Sign in',
+            compact('page', 'username', 'display', 'email', 'error'));
+    }
+
+    private function communityAdmin(?int $id = null, ?string $error = null, array $draft = []): void
+    {
+        $id ??= isset($_GET['id']) ? Input::id($_GET['id']) : null;
+        $communities = array_column($this->admin->communities(), null, 'id');
+        if ($id !== null && !isset($communities[$id])) {
+            throw new HttpError('Community unavailable.', 404);
+        }
+        $selected = $id === null ? null : $communities[$id];
+        $this->render('communities-admin', 'Manage communities',
+            compact('communities', 'selected', 'draft', 'error'));
     }
 
     private function postForm(string $page, bool $submitted = false): void

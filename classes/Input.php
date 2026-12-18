@@ -49,6 +49,15 @@ final class Input
         return $username;
     }
 
+    public static function email(mixed $raw): string
+    {
+        $email = strtolower(self::text($raw, 'Email address', 254));
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new DomainException('Enter a valid email address.');
+        }
+        return $email;
+    }
+
     public static function password(mixed $raw, int $min = 1): string
     {
         if (!is_string($raw) || strlen($raw) > self::PASSWORD_BYTE_LIMIT || str_contains($raw, "\0") || preg_match_all('/./us', $raw) < $min) {

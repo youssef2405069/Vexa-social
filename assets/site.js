@@ -1,24 +1,34 @@
 const badge = document.querySelector('#alert-count');
 const notices = document.querySelector('#notice-list[data-live]');
 let lastList = notices?.innerHTML;
+let refreshingAlerts = false;
+
 async function refreshAlerts() {
-    if (document.hidden) return;
+    if (document.hidden || refreshingAlerts) return;
+
+    refreshingAlerts = true;
     try {
         const response = await fetch('index.php?page=alerts' + (notices ? '&list=1' : ''));
         if (!response.ok) return;
         const { unread, list } = await response.json();
-        if (notices && list !== lastList) {
+        // Keep a focused notification link in place until the user leaves the list.
+        if (notices && typeof list === 'string' && list !== lastList
+            && !notices.contains(document.activeElement)) {
             notices.innerHTML = list;
             lastList = list;
         }
         badge.textContent = unread ? '(' + unread + ')' : '';
     } catch {
         // Retry on the next poll.
+    } finally {
+        refreshingAlerts = false;
     }
 }
+
 if (badge) {
     refreshAlerts();
     setInterval(refreshAlerts, 4000);
+    document.addEventListener('visibilitychange', refreshAlerts);
 }
 
 const share = document.querySelector('[data-share]');

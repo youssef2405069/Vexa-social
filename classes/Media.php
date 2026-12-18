@@ -7,7 +7,7 @@ final class Media
         'mp4' => 'video/mp4', 'webm' => 'video/webm',
     ];
 
-    public static function save(?array $file): ?string
+    public static function save(?array $file, bool $imagesOnly = false): ?string
     {
         if (!$file || ($file['error'] ?? null) === UPLOAD_ERR_NO_FILE) return null;
         if (($file['error'] ?? null) !== UPLOAD_ERR_OK
@@ -18,6 +18,9 @@ final class Media
         $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
         $extension = array_search($mime, self::TYPES, true);
         $video = str_starts_with((string)$mime, 'video/');
+        if ($imagesOnly && $video) {
+            throw new DomainException('Choose a JPG, PNG or WebP image.');
+        }
         if (!$extension || $file['size'] > ($video ? 25 : 5) * 1024 * 1024) {
             throw new DomainException('Upload JPG, PNG or WebP up to 5 MB, or MP4 or WebM up to 25 MB.');
         }

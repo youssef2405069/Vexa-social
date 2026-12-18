@@ -9,17 +9,22 @@
 
     <link rel="stylesheet" href="assets/style.css?v=2">
 
-    <?php if (in_array($view, ['admin', 'report'], true)): ?>
+    <?php if (in_array($view, ['admin', 'report', 'communities-admin'], true)): ?>
         <link rel="stylesheet" href="assets/admin.css?v=2">
     <?php endif; ?>
 
-    <script defer src="assets/site.js"></script>
+    <link rel="stylesheet" href="assets/polish.css?v=1">
+    <script defer src="assets/site.js?v=3"></script>
+    <?php if ($view === 'account'): ?>
+        <script defer src="assets/account.js?v=1"></script>
+    <?php endif; ?>
 
-    <?php if ($view === 'admin'): ?>
-        <script defer src="assets/admin.js?v=2"></script>
+    <?php if (in_array($view, ['admin', 'communities-admin'], true)): ?>
+        <script defer src="assets/admin.js?v=3"></script>
     <?php endif; ?>
 </head>
 <body class="view-<?= e($view) ?>">
+<a class="skip-link" href="#main-content">Skip to content</a>
 <header class="top">
     <div class="bar">
         <a class="brand" aria-label="Vexa." href="<?= e(url()) ?>">
@@ -72,7 +77,7 @@
     </div>
 </header>
 
-<main class="shell">
+<main class="shell" id="main-content" tabindex="-1">
     <?php if (!empty($flash)): ?>
         <p class="notice" role="status"><?= e($flash) ?></p>
     <?php endif; ?>

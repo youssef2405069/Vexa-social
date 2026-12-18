@@ -16,7 +16,11 @@ final class AccountsTest extends TestCase
         $this->db = $this->database()->getConnection();
         $this->db->begin_transaction();
         $this->accounts = new Accounts($this->db);
-        $this->input = ['username' => 'test_' . bin2hex(random_bytes(6)), 'password' => 'TestPassword123'];
+        $username = 'test_' . bin2hex(random_bytes(6));
+        $this->input = [
+            'username' => $username, 'display' => 'Test member', 'email' => $username . '@example.test',
+            'password' => 'TestPassword123', 'confirm_password' => 'TestPassword123',
+        ];
     }
 
     protected function tearDown(): void
@@ -69,6 +73,27 @@ final class AccountsTest extends TestCase
         $this->accounts->register($this->input);
         $this->expectException(DomainException::class);
         $this->accounts->register($this->input);
+    }
+
+    public function testEmailSignIn(): void
+    {
+        $this->accounts->register($this->input);
+        $id = $this->accounts->signIn($this->input);
+        $emailLogin = ['username' => strtoupper($this->input['email']), 'password' => $this->input['password']];
+        $this->assertSame($id, $this->accounts->signIn($emailLogin));
+    }
+
+    public function testDuplicateEmail(): void
+    {
+        $this->accounts->register($this->input);
+        $this->expectException(DomainException::class);
+        $this->accounts->register(array_replace($this->input, ['username' => $this->input['username'] . '_2']));
+    }
+
+    public function testPasswordMismatch(): void
+    {
+        $this->expectException(DomainException::class);
+        $this->accounts->register(array_replace($this->input, ['confirm_password' => 'DifferentPass123']));
     }
 
     public function testSuspendedAccountCannotSignIn(): void

@@ -31,7 +31,8 @@ $panels = [
         </div>
 
         <div class="admin-actions">
-            <a class="button" href="setup-admin.php">Create admin account</a>
+            <a class="button" href="<?= e(url('communities-admin')) ?>">Manage communities</a>
+            <a class="quiet" href="setup-admin.php">Create admin account</a>
             <a class="quiet" href="<?= e(url('report')) ?>">Generate 30-day report</a>
         </div>
     </header>

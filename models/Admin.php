@@ -21,6 +21,72 @@ final class Admin
     }
 
     
+    public function communities(): array
+    {
+        return $this->social->rows('SELECT s.*, (SELECT COUNT(*) FROM posts p WHERE p.section_id=s.id)
+            AS post_count FROM sections s ORDER BY s.name, s.id');
+    }
+
+    public function saveCommunity(?int $id, array $input, ?array $file): int
+    {
+        $name = Input::text($input['name'] ?? null, 'Community name', 40);
+        $description = Input::text($input['description'] ?? null, 'Description', 240);
+        $category = Input::text($input['category'] ?? '', 'Category', 60, false);
+        $newImage = $oldImage = $image = null;
+
+        $this->db->begin_transaction();
+        try {
+            if ($id !== null) {
+                $community = $this->social->rows('SELECT image FROM sections WHERE id=? FOR UPDATE', [$id])[0]
+                    ?? throw new HttpError('Community unavailable.', 404);
+                $oldImage = $community['image'];
+            }
+
+            $newImage = Media::save($file, true);
+            $image = $newImage ?? (isset($input['remove_image']) ? null : $oldImage);
+
+            if ($id === null) {
+                Database::execute($this->db,
+                    'INSERT INTO sections (name,description,category,image) VALUES (?,?,?,?)',
+                    [$name, $description, $category ?: null, $image]);
+                $id = (int)$this->db->insert_id;
+            } else {
+                Database::execute($this->db,
+                    'UPDATE sections SET name=?,description=?,category=?,image=? WHERE id=?',
+                    [$name, $description, $category ?: null, $image, $id]);
+            }
+            $this->db->commit();
+        } catch (Throwable $error) {
+            $this->db->rollback();
+            Media::remove($newImage);
+            if ($error instanceof mysqli_sql_exception && (int)$error->getCode() === 1062) {
+                throw new DomainException('That community name is already in use.');
+            }
+            throw $error;
+        }
+
+        if ($image !== $oldImage) Media::remove($oldImage);
+        return $id;
+    }
+
+    public function deleteCommunity(int $id): void
+    {
+        $image = null;
+        $this->social->transact(function () use ($id, &$image) {
+            $community = $this->social->rows('SELECT image FROM sections WHERE id=? FOR UPDATE', [$id])[0]
+                ?? throw new HttpError('Community unavailable.', 404);
+            if ($this->social->rows('SELECT id FROM posts WHERE section_id=? LIMIT 1 FOR UPDATE', [$id])) {
+                throw new DomainException('This community still has posts. Its posts and community were kept.');
+            }
+
+            Database::execute($this->db, 'UPDATE users SET favorite_section=NULL WHERE favorite_section=?', [$id]);
+            Database::execute($this->db, 'DELETE FROM section_fields WHERE section_id=?', [$id]);
+            Database::execute($this->db, 'DELETE FROM sections WHERE id=?', [$id]);
+            $image = $community['image'];
+        });
+        Media::remove($image);
+    }
+
     public function report(): array
     {
         return [

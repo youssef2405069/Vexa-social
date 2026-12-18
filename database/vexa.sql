@@ -4,6 +4,7 @@ USE vexa_minimal;
 CREATE TABLE users (
     id INT PRIMARY KEY AUTO_INCREMENT,
     username VARCHAR(30) NOT NULL UNIQUE,
+    email VARCHAR(254) NULL UNIQUE,
     password VARCHAR(255),
     role ENUM('member','admin') NOT NULL DEFAULT 'member',
     display VARCHAR(60) NOT NULL,
@@ -18,7 +19,9 @@ CREATE TABLE users (
 CREATE TABLE sections (
     id INT PRIMARY KEY AUTO_INCREMENT,
     name VARCHAR(40) NOT NULL UNIQUE,
-    description VARCHAR(240) NOT NULL
+    description VARCHAR(240) NOT NULL,
+    category VARCHAR(60) NULL,
+    image VARCHAR(60) NULL
 ) ENGINE=InnoDB;
 
 ALTER TABLE users ADD FOREIGN KEY (favorite_section) REFERENCES sections(id);

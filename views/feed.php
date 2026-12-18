@@ -20,9 +20,16 @@
                 <p class="hero-label">Vexa / <?= $section ? 'Communities' : 'The interest network' ?></p>
                 <h1><?= e($title) ?></h1>
                 <p><?= $section ? e($sections[$section]['description']) : 'Find people who share what you’re into.' ?></p>
+                <?php if ($section && !empty($sections[$section]['category'])): ?>
+                    <span class="tag"><?= e($sections[$section]['category']) ?></span>
+                <?php endif; ?>
             </div>
             <?php if ($account): ?><a class="button" href="<?= e(url('create',$section ? ['section'=>$section] : [])) ?>"><?= navIcon('plus') ?>New post</a><?php endif ?>
         </header>
+        <?php if ($section && !empty($sections[$section]['image'])): ?>
+            <img class="community-cover" src="<?= e(url('community-image', ['id'=>$section])) ?>"
+                 alt="" loading="lazy">
+        <?php endif; ?>
         <?php require __DIR__ . '/post-list.php' ?>
     </section>
     <aside class="spotlight" aria-label="Community spotlight">

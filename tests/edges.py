@@ -47,7 +47,10 @@ def run(base, credentials):
     guest.open("page-array&p[]=x", status=404)
     check("Sign in" in guest.open("profile"), "A guest's own profile route should open sign-in")
     check("Account created" not in guest.submit(
-        "signup", "signup", {"username": author_name.upper(), "password": PASSWORD}, 422
+        "signup", "signup", {
+            "username": author_name.upper(), "display": author_name, "email": author_name + "-other@example.test",
+            "password": PASSWORD, "confirm_password": PASSWORD,
+        }, 422
     ), "Duplicate credentials were accepted")
     draft = {"display": "Preserved draft", "bio": "The bio should survive validation", "privacy": "private", "favorite": "999"}
     result = author.submit("profile-settings", "profile-settings", draft, 422)

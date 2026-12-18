@@ -37,12 +37,17 @@ document.querySelectorAll('.admin-panels details').forEach((panel) => {
     filterRows();
 });
 
-document.querySelectorAll('[data-admin-jump]').forEach((link) => {
-    link.addEventListener('click', () => {
-        const panel = document.getElementById(link.hash.slice(1));
+function openAdminSection(hash) {
+    const panel = document.getElementById(hash.slice(1));
 
-        if (panel instanceof HTMLDetailsElement) {
-            panel.open = true;
-        }
-    });
+    if (panel instanceof HTMLDetailsElement) {
+        panel.open = true;
+    }
+}
+
+document.querySelectorAll('[data-admin-jump]').forEach((link) => {
+    link.addEventListener('click', () => openAdminSection(link.hash));
 });
+
+window.addEventListener('hashchange', () => openAdminSection(location.hash));
+openAdminSection(location.hash);

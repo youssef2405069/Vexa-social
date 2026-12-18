@@ -23,14 +23,14 @@ def people_id(browser, username):
     return int(re.search(r'id=(\d+)">[^<]+ · @' + re.escape(username), page).group(1))
 
 
-def upload(browser, route, data):
+def upload(browser, route, data, form=None, file_field="media"):
     boundary = 'vexa-' + uuid4().hex
-    token = FormInputs(browser.open(route)).inputs['csrf']
+    token = FormInputs(browser.open(form or route)).inputs['csrf']
     lines = []
     for key,value in {'csrf':token, **data}.items():
         lines.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode())
     photo = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jkT8AAAAASUVORK5CYII=')
-    lines.append(f'--{boundary}\r\nContent-Disposition: form-data; name="media"; filename="pixel.png"\r\nContent-Type: image/png\r\n\r\n'.encode() + photo + b'\r\n')
+    lines.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{file_field}"; filename="pixel.png"\r\nContent-Type: image/png\r\n\r\n'.encode() + photo + b'\r\n')
     lines.append(f'--{boundary}--\r\n'.encode())
     page = browser.open(route, b''.join(lines), headers={'Content-Type':f'multipart/form-data; boundary={boundary}'})
     return page, photo
@@ -46,7 +46,40 @@ def run(base, credentials):
     a,b,c = people_id(bob,alice_name), people_id(alice,bob_name), people_id(alice,stranger_name)
     admin.login(*credentials)
     alice.open('admin',status=403)
+    bob.open('communities-admin', status=403)
     print('PASS guest feed, username signup, login and administrator guard')
+
+    account = Browser(base)
+    login = Browser(base)
+    auth_name = 'email_' + uuid4().hex[:7]
+    signup = {'username': auth_name, 'display': 'Email Test', 'email': auth_name + '@example.test',
+              'password': 'Vexa-Test-2026!', 'confirm_password': 'Vexa-Test-2026!'}
+    check('valid email' in account.submit('signup','signup',{**signup,'email':'invalid'},422),
+          'Invalid email was not rejected')
+    check('Passwords do not match' in account.submit('signup','signup',
+          {**signup,'confirm_password':'different'},422), 'Mismatched passwords were accepted')
+    check('Account created' in account.submit('signup','signup',signup), 'Email signup failed')
+    check('already in use' in account.submit('signup','signup',{**signup,'username':auth_name+'_2'},422),
+          'Duplicate email was accepted')
+    check('Your feed' in login.login(signup['email'], signup['password']), 'Email sign-in failed')
+
+    community_name = 'Community ' + uuid4().hex[:8]
+    info = {'name':community_name,'description':'Temporary integration community','category':'QA'}
+    page, image = upload(admin,'community-create',info,'communities-admin','image')
+    section = int(re.search(r'page=community-image&amp;id=(\d+)', page).group(1))
+    check(guest.open(f'community-image&id={section}', binary=True) == image, 'Community picture differs')
+    check(community_name in guest.open(f'feed&section={section}'), 'New community is missing from public feed')
+    update = {'id':section,'name':community_name+' edited','description':'Updated description','category':'QA'}
+    admin.submit('community-edit',f'communities-admin&id={section}',update)
+    check('Updated description' in guest.open(f'feed&section={section}'), 'Community edit did not persist')
+    admin.submit('community-delete',f'communities-admin&id={section}',{'id':section})
+    guest.open(f'feed&section={section}',status=404)
+
+    # The seeded Gaming community has posts and must remain intact.
+    check('still has posts' in admin.submit('community-delete','communities-admin&id=1',{'id':1},422),
+          'A community with posts was not protected')
+    check('Weekend gaming setups' in guest.open('feed&section=1'), 'Existing posts were lost')
+    print('PASS signup validation, email sign-in, community image and safe community CRUD')
 
     alice.submit('profile-settings','profile-settings',{'display':'Alice Test','bio':'Restricted bio','privacy':'mutual','favorite':'1'})
     personalized = alice.open('feed')
