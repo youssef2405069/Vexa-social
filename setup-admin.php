@@ -150,12 +150,20 @@ try {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Create administrator | Vexa</title>
-    <link rel="stylesheet" href="assets/style.css">
+    <meta name="theme-color" content="#111218">
+    <script src="assets/theme.js?v=1"></script>
+    <link rel="stylesheet" href="assets/style.css?v=4">
 </head>
 <body>
 <main class="shell">
     <section class="card form-card">
-        <h1>Create administrator</h1>
+        <div class="row-head">
+            <h1>Create administrator</h1>
+            <button class="quiet theme-toggle" type="button" data-theme-toggle hidden>
+                <span data-theme-icon aria-hidden="true">☀</span>
+                <span data-theme-label>Day mode</span>
+            </button>
+        </div>
 
         <?php if ($error !== ''): ?>
             <p class="notice error" role="alert"><?= setupEscape($error) ?></p>

@@ -4,13 +4,14 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f6f7fb">
+    <meta name="theme-color" content="#111218">
+    <script src="assets/theme.js?v=1"></script>
     <title><?= e($title) ?> · Vexa</title>
-    <link rel="stylesheet" href="assets/style.css?v=3">
+    <link rel="stylesheet" href="assets/style.css?v=4">
     <?php if (in_array($view,['admin','report','communities-admin'],true)): ?>
-        <link rel="stylesheet" href="assets/admin.css?v=3">
+        <link rel="stylesheet" href="assets/admin.css?v=4">
     <?php endif ?>
-    <link rel="stylesheet" href="assets/polish.css?v=3">
+    <link rel="stylesheet" href="assets/polish.css?v=4">
     <script defer src="assets/site.js?v=4"></script>
     <?php if ($view === 'account'): ?><script defer src="assets/account.js?v=1"></script><?php endif ?>
     <?php if ($view === 'post-form' || !empty($publishedDraft)): ?><script defer src="assets/drafts.js?v=1"></script><?php endif ?>
@@ -30,6 +31,10 @@
             <button class="quiet" aria-label="Search"><?= navIcon('explore') ?></button>
         </form>
         <div class="account-nav">
+            <button class="quiet theme-toggle" type="button" data-theme-toggle hidden>
+                <span data-theme-icon aria-hidden="true">☀</span>
+                <span data-theme-label>Day mode</span>
+            </button>
             <?php if ($account): ?>
                 <details class="notification-menu" id="notification-menu">
                     <summary class="quiet" aria-label="Recent notifications"><?= navIcon('notifications') ?><span id="alert-count"></span></summary>
