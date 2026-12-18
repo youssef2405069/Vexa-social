@@ -7,6 +7,7 @@ from urllib.parse import urlparse
 from urllib.request import Request
 from uuid import uuid4
 
+from workflow import people_id
 from http_client import Browser, FormInputs, check
 
 
@@ -84,10 +85,9 @@ def run(base, credentials):
     print("PASS unsupported and oversized uploads, HEAD, byte ranges and failed-replacement rollback")
 
     # Exercise older/newer controls against more than one page of real application records.
-    profile = author.open("profile")
-    author_id = int(re.search(r'page=profile&amp;id=(\d+)', profile).group(1))
+    author_id = people_id(peer,author_name)
     peer.submit("follow", "people", {"id": author_id})
-    peer_id = int(re.search(r'id=(\d+)">[^<]+ · @' + re.escape(peer_name), author.open("people")).group(1))
+    peer_id = people_id(author,peer_name)
     author.submit("follow", "people", {"id": peer_id})
     post_route = f"post&id={post}"
     comment_draft = "c" * 501
@@ -112,7 +112,7 @@ def run(base, credentials):
             "csrf": token, "title": f"Archive post {suffix}-{number:02}", "visibility": "members",
         })
     archive_first = f"Archive post {suffix}-00"
-    for first in ("feed&section=1", "profile"):
+    for first in ("feed&section=1&mode=latest", "profile"):
         page = author.open(first)
         check(archive_first not in page and "Older" in page, "Post page limit or Older link missing")
         page = author.open(page_link(page, "Older"))

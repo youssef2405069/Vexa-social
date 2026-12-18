@@ -17,6 +17,7 @@
         <p class="form-community"><span class="tag"><?= e($sections[$section]['name']) ?></span>
             <?php if (!$id): ?><a href="<?= e(url('create')) ?>">Change community</a><?php endif ?></p>
         <form class="fields" method="post" enctype="multipart/form-data"
+              <?= !$id ? 'data-post-draft="' . e($viewer . '-' . $section) . '"' : '' ?>
               action="<?= e($id ? url('edit',['id'=>$id]) : url('create',['section'=>$section])) ?>">
             <?php formToken() ?>
             <label>Title <input name="title" value="<?= e($post['title'] ?? '') ?>" required maxlength="<?= Input::TITLE_LIMIT ?>"></label>
@@ -40,6 +41,12 @@
                     </label>
                 <?php endforeach ?>
             </fieldset>
+            <?php if (!$id): ?><p class="hint">Publishing joins the selected community if you are not already a member.</p><?php endif ?>
+            <?php if ($canAnnounce): ?><label class="check"><input type="checkbox" name="announcement"> Notify members of this announcement</label><?php endif ?>
+            <?php if (!$id): ?>
+                <div class="actions"><button class="quiet" type="button" id="clear-draft" hidden>Clear draft</button>
+                    <span class="hint" id="draft-status" role="status"></span></div>
+            <?php endif ?>
             <button class="button"><?= $id ? 'Save changes' : 'Publish post' ?></button>
         </form>
     <?php endif ?>

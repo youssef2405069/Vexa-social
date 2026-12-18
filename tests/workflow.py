@@ -19,8 +19,10 @@ def register(browser, label):
 
 
 def people_id(browser, username):
-    page = browser.open('people')
-    return int(re.search(r'id=(\d+)">[^<]+ · @' + re.escape(username), page).group(1))
+    page = browser.open('people&q=' + username)
+    row = re.search(r'data-username="' + re.escape(username) + r'"[^>]*>.*?page=profile&amp;id=(\d+)',page,re.S)
+    check(row is not None, f"Could not find {username} in people results")
+    return int(row.group(1))
 
 
 def upload(browser, route, data, form=None, file_field="media"):
@@ -61,7 +63,7 @@ def run(base, credentials):
     check('Account created' in account.submit('signup','signup',signup), 'Email signup failed')
     check('already in use' in account.submit('signup','signup',{**signup,'username':auth_name+'_2'},422),
           'Duplicate email was accepted')
-    check('Your feed' in login.login(signup['email'], signup['password']), 'Email sign-in failed')
+    check('<h1>Home</h1>' in login.login(signup['email'], signup['password']), 'Email sign-in failed')
 
     community_name = 'Community ' + uuid4().hex[:8]
     info = {'name':community_name,'description':'Temporary integration community','category':'QA'}
