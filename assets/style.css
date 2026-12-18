@@ -187,6 +187,7 @@ body:not(.view-feed) .shell { max-width: 860px; }
     text-decoration: none;
     background: var(--surface);
 }
+.spotlight-card img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; z-index: -2; }
 .spotlight-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent 20%, #080d0ad9); }
 .spotlight-card span { display: flex; align-items: center; justify-content: space-between; align-self: end; padding: 12px 15px; font-weight: 720; }
 .spotlight-card:hover { border-color: var(--accent); }

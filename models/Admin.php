@@ -20,6 +20,7 @@ final class Admin
         ];
     }
 
+    
     public function report(): array
     {
         return [
@@ -44,6 +45,11 @@ final class Admin
     public function update(string $action, array $input): void
     {
         if ($action === 'features') {
+            foreach (['comments','messaging'] as $feature) {
+                if (isset($input[$feature]) && $input[$feature] !== 'on') {
+                    throw new DomainException('Choose valid feature settings.');
+                }
+            }
             Database::execute($this->db, 'UPDATE settings SET comments=?,messaging=? WHERE id=1',
                 [(int)isset($input['comments']),(int)isset($input['messaging'])]);
             return;
