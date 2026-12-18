@@ -1,9 +1,0 @@
-# Apache 2.4 / XAMPP: only the application entry points and public assets
-# may be requested directly. The PHP development server uses router.php.
-DirectoryIndex index.php
-Options -Indexes
-RewriteEngine On
-
-RewriteRule ^(?:index\.php|setup-admin\.php)?$ - [L]
-RewriteRule ^assets/(?:[^/.][^/]*/)*[^/.][^/]*\.(?:css|js|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|otf)$ - [L,NC]
-RewriteRule ^ - [F,L]
