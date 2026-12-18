@@ -105,4 +105,29 @@ final class AccountsTest extends TestCase
         $this->expectException(DomainException::class);
         $this->accounts->signIn($this->input);
     }
+    public function testPasswordIsStoredAsHash(): void
+    {
+        $this->accounts->register($this->input);
+        $id = $this->accounts->signIn($this->input);
+        $row = Database::execute($this->db, 'SELECT password FROM users WHERE id=?', [$id])->fetch_assoc();
+        $this->assertNotSame($this->input['password'], $row['password']);
+        $this->assertTrue(password_verify($this->input['password'], $row['password']));
+    }
+
+    public function testRegistrationCannotChooseAdminRole(): void
+    {
+        $this->accounts->register(array_replace($this->input, ['role' => 'admin']));
+        $id = $this->accounts->signIn($this->input);
+        $this->assertSame('member', $this->accounts->current($id)['role']);
+    }
+
+    public function testDuplicateEmailWithDifferentCaseIsRejected(): void
+    {
+        $this->accounts->register($this->input);
+        $this->expectException(DomainException::class);
+        $this->accounts->register(array_replace($this->input, [
+            'username' => $this->input['username'] . '_2',
+            'email' => strtoupper($this->input['email']),
+        ]));
+    }
 }

@@ -16,7 +16,7 @@
     <?php if ($view === 'account'): ?><script defer src="assets/account.js?v=1"></script><?php endif ?>
     <?php if ($view === 'post-form' || !empty($publishedDraft)): ?><script defer src="assets/drafts.js?v=1"></script><?php endif ?>
     <?php if ($view === 'messages'): ?><script defer src="assets/messages.js?v=1"></script><?php endif ?>
-    <?php if ($account): ?><script defer src="assets/notifications.js?v=1"></script><?php endif ?>
+    <?php if ($account): ?><script defer src="assets/notifications.js?v=2"></script><?php endif ?>
     <?php if (in_array($view,['admin','communities-admin'],true)): ?><script defer src="assets/admin.js?v=4"></script><?php endif ?>
 </head>
 <body class="view-<?= e($view) ?>">

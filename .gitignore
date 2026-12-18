@@ -8,7 +8,6 @@ __pycache__/
 assets/uploads/*
 !assets/uploads/.gitkeep
 !assets/uploads/.htaccess
-tests/fixtures/
 .vscode/
 .idea/
 Thumbs.db

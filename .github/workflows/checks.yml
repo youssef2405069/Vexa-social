@@ -32,7 +32,7 @@ jobs:
           php tests/validation.php
           php tests/report.php
           VEXA_TEST_DB=1 php tests/tools/phpunit.phar -c tests/phpunit.xml
-          node --test tests/account-ui.test.js tests/ui.test.js tests/live-ui.test.js
+          node --test tests/*.test.js
           mariadb -h 127.0.0.1 -u root -p"$VEXA_DB_PASSWORD" vexa_minimal < tests/constraints.sql
       - name: Generate disposable test media
         run: |
