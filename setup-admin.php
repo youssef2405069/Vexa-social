@@ -4,9 +4,8 @@ require_once __DIR__ . '/classes/Database.php';
 require_once __DIR__ . '/classes/Input.php';
 require_once __DIR__ . '/models/Accounts.php';
 
-// Set a private key for first-time setup on your own XAMPP computer.
-// Clear it after creating the first admin. Keep it out of Git.
-$setupKey = '';
+// Optional first-time setup key from the local server environment, never Git.
+$setupKey = getenv('VEXA_ADMIN_SETUP_KEY') ?: '';
 
 session_name('vexa_minimal');
 session_start([
@@ -28,7 +27,6 @@ $host = $_SERVER['HTTP_HOST'] ?? '';
 $localRequest =
     in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
     && preg_match('/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/iD', $host)
-    && !isset($_SERVER['HTTP_FORWARDED'], $_SERVER['HTTP_X_FORWARDED_FOR'])
     && !isset($_SERVER['HTTP_FORWARDED'])
     && !isset($_SERVER['HTTP_X_FORWARDED_FOR']);
 
@@ -191,7 +189,7 @@ try {
 
             <p class="hint">Choose a password at least 12 characters long.</p>
             <button type="submit" class="button">Create admin account</button>
-            <a href="index.php?page=login">Back to sign in</a>
+            <a href="index.php?page=<?= $signedInAdmin ? 'admin' : 'login' ?>"><?= $signedInAdmin ? 'Back to administration' : 'Back to sign in' ?></a>
         </form>
     </section>
 </main>
