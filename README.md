@@ -1,3 +1,3 @@
-cd "D:\XAMMP\htdocs\VexaFinal\Vexa"
+cd "C:\projects\coding\Vexa-social"
 
-& "D:\XAMMP\php\php.exe" "D:\XAMMP\htdocs\VexaFinal\Vexa\tests\tools\phpunit.phar" --configuration "D:\XAMMP\htdocs\VexaFinal\Vexa\tests\phpunit.xml" --bootstrap "D:\XAMMP\htdocs\VexaFinal\Vexa\tests\bootstrap.php" --testsuite Unit --testdox
+& "D:\XAMMP\php\php.exe" "C:\projects\coding\Vexa-social\tests\tools\phpunit.phar" --configuration "C:\projects\coding\Vexa-social\tests\phpunit.xml" --bootstrap "C:\projects\coding\Vexa-social\tests\bootstrap.php" --testsuite Unit --testdox
